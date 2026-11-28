@@ -18,6 +18,8 @@ import {
   Timer,
   Table2,
   DatabaseZap,
+  MessagesSquare,
+  Code2,
 } from "lucide-react";
 import { goLevels } from "@/lib/golang/catalog";
 
@@ -113,6 +115,23 @@ export const navGroups: NavGroup[] = [
     adminOnly: true,
     items: [
       { name: "PDF Notes", href: "/pdfs", icon: FileText, isActive: (pathname) => pathname.startsWith("/pdfs") },
+    ],
+  },
+  {
+    label: "Interview",
+    items: [
+      {
+        name: "Tracks",
+        href: "/interview",
+        icon: MessagesSquare,
+        isActive: (pathname) => pathname === "/interview",
+      },
+      {
+        name: "Golang",
+        href: "/interview/golang",
+        icon: Code2,
+        isActive: (pathname) => pathname.startsWith("/interview/golang"),
+      },
     ],
   },
   {
