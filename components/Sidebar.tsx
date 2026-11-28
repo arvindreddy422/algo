@@ -156,7 +156,7 @@ export function Sidebar({ isAdmin }: { isAdmin: boolean }) {
 
   return (
     <>
-      <div className="md:hidden fixed top-0 left-0 right-0 z-30 flex items-center gap-3 px-4 py-3 bg-white dark:bg-zinc-900 border-b border-gray-200 dark:border-zinc-800">
+      <div className="print:hidden md:hidden fixed top-0 left-0 right-0 z-30 flex items-center gap-3 px-4 py-3 bg-white dark:bg-zinc-900 border-b border-gray-200 dark:border-zinc-800">
         <button
           onClick={() => setMobileOpen(true)}
           aria-label="Open menu"
@@ -183,7 +183,7 @@ export function Sidebar({ isAdmin }: { isAdmin: boolean }) {
 
       <div
         className={cn(
-          "md:hidden fixed top-0 left-0 z-50 h-full w-72 bg-white dark:bg-zinc-900 flex flex-col pt-6 pb-4 shadow-2xl transition-transform duration-300",
+          "print:hidden md:hidden fixed top-0 left-0 z-50 h-full w-72 bg-white dark:bg-zinc-900 flex flex-col pt-6 pb-4 shadow-2xl transition-transform duration-300",
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
@@ -199,7 +199,7 @@ export function Sidebar({ isAdmin }: { isAdmin: boolean }) {
 
       <div
         className={cn(
-          "hidden md:flex flex-col h-full border-r border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 pt-6 pb-4 relative transition-all duration-300 ease-in-out",
+          "print:hidden hidden md:flex flex-col h-full border-r border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 pt-6 pb-4 relative transition-all duration-300 ease-in-out",
           collapsed ? "w-16" : "w-64"
         )}
       >

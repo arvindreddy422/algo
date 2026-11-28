@@ -11,8 +11,13 @@ import {
   Library,
   Code,
   FileText,
+  GitBranch,
+  ScrollText,
   Sparkles,
+  SquareTerminal,
   Timer,
+  Table2,
+  DatabaseZap,
 } from "lucide-react";
 import { goLevels } from "@/lib/golang/catalog";
 
@@ -68,6 +73,21 @@ export const navGroups: NavGroup[] = [
         href: `/golang/${level.slug}`,
         icon: level.icon,
       })),
+    ],
+  },
+  {
+    label: "Cheat sheets",
+    items: [
+      {
+        name: "Go cheat sheet",
+        href: "/cheatsheets/go",
+        icon: ScrollText,
+        isActive: (pathname) => pathname.startsWith("/cheatsheets/go"),
+      },
+      { name: "Git cheat sheet", href: "/cheatsheets/git", icon: GitBranch },
+      { name: "Bash cheat sheet", href: "/cheatsheets/bash", icon: SquareTerminal },
+      { name: "SQL cheat sheet", href: "/cheatsheets/sql", icon: Table2 },
+      { name: "PostgreSQL cheat sheet", href: "/cheatsheets/postgresql", icon: DatabaseZap },
     ],
   },
   {

@@ -100,6 +100,9 @@ export async function GoMarkdown({ markdown }: { markdown: string }) {
     h3: ({ children }) => (
       <h3 className="mb-3 mt-8 text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">{children}</h3>
     ),
+    h4: ({ children }) => (
+      <h4 className="mb-2 mt-6 text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">{children}</h4>
+    ),
     p: ({ children }) => <p className="mb-5 max-w-full text-[17px] leading-8 wrap-break-word text-zinc-800 dark:text-zinc-100">{children}</p>,
     ul: ({ children }) => <ul className="mb-5 list-disc space-y-2 pl-6 text-[17px] leading-8 text-zinc-800 marker:text-cyan-600 dark:text-zinc-100">{children}</ul>,
     ol: ({ children }) => <ol className="mb-5 list-decimal space-y-2 pl-6 text-[17px] leading-8 text-zinc-800 marker:font-semibold marker:text-cyan-700 dark:text-zinc-100 dark:marker:text-cyan-300">{children}</ol>,
