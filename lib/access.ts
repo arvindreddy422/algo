@@ -1,6 +1,6 @@
 export const MEMBER_HOME = "/notes";
 
-const ADMIN_PREFIXES = ["/bookmarks", "/review", "/completed", "/stats", "/problem", "/sql", "/pdfs"];
+const ADMIN_PREFIXES = ["/bookmarks", "/review", "/completed", "/stats", "/problem", "/sql", "/pdfs", "/mind"];
 
 export function isAdminOnlyPath(pathname: string) {
   if (pathname === "/") return true;

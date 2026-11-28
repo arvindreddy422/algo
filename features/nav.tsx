@@ -20,6 +20,8 @@ import {
   DatabaseZap,
   MessagesSquare,
   Code2,
+  Brain,
+  Map,
 } from "lucide-react";
 import { goLevels } from "@/lib/golang/catalog";
 
@@ -115,6 +117,24 @@ export const navGroups: NavGroup[] = [
     adminOnly: true,
     items: [
       { name: "PDF Notes", href: "/pdfs", icon: FileText, isActive: (pathname) => pathname.startsWith("/pdfs") },
+    ],
+  },
+  {
+    label: "Mind",
+    adminOnly: true,
+    items: [
+      {
+        name: "Library",
+        href: "/mind",
+        icon: Brain,
+        isActive: (pathname) => pathname === "/mind",
+      },
+      {
+        name: "Roadmap",
+        href: "/mind/roadmap",
+        icon: Map,
+        isActive: (pathname) => pathname.startsWith("/mind/roadmap"),
+      },
     ],
   },
   {
