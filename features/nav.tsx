@@ -22,6 +22,7 @@ import {
   Code2,
   Brain,
   Map,
+  Boxes,
 } from "lucide-react";
 import { goLevels } from "@/lib/golang/catalog";
 
@@ -92,6 +93,12 @@ export const navGroups: NavGroup[] = [
       { name: "Bash cheat sheet", href: "/cheatsheets/bash", icon: SquareTerminal },
       { name: "SQL cheat sheet", href: "/cheatsheets/sql", icon: Table2 },
       { name: "PostgreSQL cheat sheet", href: "/cheatsheets/postgresql", icon: DatabaseZap },
+      {
+        name: "LLD cheat sheet",
+        href: "/cheatsheets/lld",
+        icon: Boxes,
+        isActive: (pathname) => pathname.startsWith("/cheatsheets/lld"),
+      },
     ],
   },
   {

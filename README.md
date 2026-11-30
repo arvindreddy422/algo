@@ -1,6 +1,6 @@
 # DSA Coach
 
-A signed-in study app for interview prep. It tracks a Grind 169 algorithms list and a SQL problem set with spaced repetition, and it also holds a shared daily log and a whiteboard.
+A signed-in study app for interview prep. It tracks a DSA catalog (Grind 169 plus LeetCode FAQs and DSA in 15 Days) and a SQL problem set with spaced repetition, and it also holds a shared daily log and a whiteboard.
 
 Progress is stored per user. Problem catalogs are shared.
 
@@ -8,7 +8,7 @@ Progress is stored per user. Problem catalogs are shared.
 
 | Area | Routes | What it is |
 | --- | --- | --- |
-| Algorithms | `/`, `/problem/[id]`, `/bookmarks`, `/review`, `/completed`, `/stats` | Grind 169 problems, a daily goal, a streak, and reviews scheduled from how confident you were |
+| Algorithms | `/`, `/problem/[id]`, `/bookmarks`, `/review`, `/completed`, `/stats` | DSA problems (Grind 169 + curated FAQ / 15-day lists), a daily goal, a streak, and reviews scheduled from how confident you were |
 | SQL | `/sql`, `/sql/problem/[id]`, `/sql/prerequisites`, `/sql/review`, `/sql/bookmarks`, `/sql/completed` | PostgreSQL-style problems (LeetCode, DataLemur, StrataScratch, and short conceptual items) plus a prerequisite checklist |
 | Practice hub | `/whiteboard` | An Excalidraw canvas saved in the browser |
 | Productivity | `/daily` | A shared daily problem log |
@@ -92,10 +92,18 @@ Schema lives in `db/schema.ts`. The running app does not apply a checked-in migr
 
 ### Seed
 
-Creates tables, applies those additive changes, and loads the Grind 169 list, SQL problems, and SQL prerequisites.
+Creates tables, applies those additive changes, and loads the DSA catalog (`data/problems.json`), SQL problems, and SQL prerequisites. New problem IDs are inserted with `INSERT OR IGNORE`, so existing progress is kept.
 
 ```bash
 npm run seed
+npm run inspect:problems   # count / sample rows in the configured DB
+```
+
+To seed or inspect the production Turso database (overrides `.env.local`):
+
+```bash
+TURSO_DATABASE_URL="libsql://..." TURSO_AUTH_TOKEN="..." npm run seed
+TURSO_DATABASE_URL="libsql://..." TURSO_AUTH_TOKEN="..." npm run inspect:problems
 ```
 
 ### Migrate with Drizzle Kit
@@ -149,6 +157,7 @@ npm run start    # serve the production build
 | `start` | `next start` |
 | `lint` | `eslint` |
 | `seed` | `tsx scripts/seed.ts` |
+| `inspect:problems` | `tsx scripts/inspect-problems.ts` |
 
 ## Layout
 
@@ -160,7 +169,8 @@ app/                 pages, layouts, and route handlers
   actions/           auth and user admin
   login, change-password, admin, daily, whiteboard
 components/          shell, sidebar, admin, whiteboard
-data/grind169.json   source list mirrored by the embedded catalog in db/init.ts
+data/problems.json   DSA catalog loaded by db/init.ts (Grind 169 + imports)
+data/imports/        source lists for LeetCode FAQs and DSA in 15 Days
 db/                  Drizzle schema, libsql client, runtime schema setup, SQL catalog
 features/            sidebar nav and shared study UI
 lib/                 session cookie, auth, daily-log queries
