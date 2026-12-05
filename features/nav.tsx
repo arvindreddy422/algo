@@ -13,9 +13,9 @@ import {
   FileText,
   GitBranch,
   ScrollText,
-  Sparkles,
   SquareTerminal,
-  Timer,
+  Link2,
+  CalendarCheck,
   Table2,
   DatabaseZap,
   MessagesSquare,
@@ -109,24 +109,6 @@ export const navGroups: NavGroup[] = [
     ],
   },
   {
-    label: "Math",
-    items: [
-      {
-        name: "Tricks",
-        href: "/math",
-        icon: Sparkles,
-        isActive: (pathname) =>
-          pathname === "/math" || (pathname.startsWith("/math/") && !pathname.startsWith("/math/practice")),
-      },
-      {
-        name: "Practice",
-        href: "/math/practice",
-        icon: Timer,
-        isActive: (pathname) => pathname.startsWith("/math/practice"),
-      },
-    ],
-  },
-  {
     label: "Reference",
     adminOnly: true,
     items: [
@@ -179,6 +161,8 @@ export const navGroups: NavGroup[] = [
     items: [
       { name: "Daily", href: "/daily", icon: NotebookPen, isActive: (pathname) => pathname.startsWith("/daily") },
       { name: "Notes", href: "/notes", icon: Library, isActive: (pathname) => pathname.startsWith("/notes") },
+      { name: "Imp", href: "/imp", icon: Link2, isActive: (pathname) => pathname.startsWith("/imp") },
+      { name: "21 Days", href: "/plan", icon: CalendarCheck, isActive: (pathname) => pathname.startsWith("/plan") },
     ],
   },
 ];

@@ -191,6 +191,64 @@ export async function initDb() {
     CREATE INDEX IF NOT EXISTS vault_notes_user_idx ON vault_notes (user_id, parent_id)
   `);
 
+  await db.run(sql`
+    CREATE TABLE IF NOT EXISTS imp_links (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      url TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )
+  `);
+
+  await db.run(sql`
+    CREATE INDEX IF NOT EXISTS imp_links_user_idx ON imp_links (user_id, updated_at)
+  `);
+
+  await db.run(sql`
+    CREATE TABLE IF NOT EXISTS plan_boards (
+      user_id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      start_date TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )
+  `);
+
+  await db.run(sql`
+    CREATE TABLE IF NOT EXISTS plan_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      position INTEGER NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  await db.run(sql`
+    CREATE INDEX IF NOT EXISTS plan_items_user_idx ON plan_items (user_id, position)
+  `);
+
+  await db.run(sql`
+    CREATE TABLE IF NOT EXISTS plan_checks (
+      user_id TEXT NOT NULL,
+      item_id INTEGER NOT NULL,
+      day INTEGER NOT NULL,
+      PRIMARY KEY (user_id, item_id, day)
+    )
+  `);
+
+  await db.run(sql`
+    CREATE TABLE IF NOT EXISTS plan_notes (
+      user_id TEXT NOT NULL,
+      day INTEGER NOT NULL,
+      note TEXT NOT NULL DEFAULT '',
+      updated_at TEXT NOT NULL,
+      PRIMARY KEY (user_id, day)
+    )
+  `);
+
   await copyLegacyProgress();
 }
 

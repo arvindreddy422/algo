@@ -15,7 +15,6 @@ export function LayoutShell({
   const isFill = pathname.startsWith("/whiteboard") || pathname.startsWith("/notes") || pathname.startsWith("/pdfs");
   const isWide =
     pathname.startsWith("/golang") ||
-    pathname.startsWith("/math") ||
     pathname.startsWith("/cheatsheets") ||
     pathname.startsWith("/interview") ||
     pathname.startsWith("/mind");

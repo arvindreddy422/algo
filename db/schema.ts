@@ -110,6 +110,52 @@ export const dailyLogs = sqliteTable("daily_logs", {
   updatedAt: text("updated_at").notNull(),
 });
 
+export const impLinks = sqliteTable("imp_links", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  userId: text("user_id").notNull(),
+  title: text("title").notNull(),
+  url: text("url").notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const planBoards = sqliteTable("plan_boards", {
+  userId: text("user_id").primaryKey(),
+  title: text("title").notNull(),
+  startDate: text("start_date"),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const planItems = sqliteTable("plan_items", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  userId: text("user_id").notNull(),
+  title: text("title").notNull(),
+  position: integer("position").notNull(),
+  createdAt: text("created_at").notNull(),
+});
+
+export const planChecks = sqliteTable(
+  "plan_checks",
+  {
+    userId: text("user_id").notNull(),
+    itemId: integer("item_id").notNull(),
+    day: integer("day").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.itemId, table.day] })]
+);
+
+export const planNotes = sqliteTable(
+  "plan_notes",
+  {
+    userId: text("user_id").notNull(),
+    day: integer("day").notNull(),
+    note: text("note").notNull().default(""),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.day] })]
+);
+
 export const users = sqliteTable("users", {
   id: text("id").primaryKey(),
   email: text("email").notNull(),
