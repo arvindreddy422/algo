@@ -11,6 +11,7 @@ import crypto from "crypto";
 import { homeForRole } from "@/lib/access";
 import { isBootstrapAdmin, verifyToken, SESSION_COOKIE_NAME } from "@/lib/auth";
 import { setSessionCookie } from "@/lib/sessionCookie";
+import { forgetSessionUser } from "@/lib/sessionUser";
 
 function cleanEnvVal(val: string | undefined): string {
   if (!val) return "";
@@ -34,6 +35,7 @@ export async function loginAction(
 
   let authenticatedUserEmail: string | null = null;
   let mustChangePassword = false;
+  let signedInRole: "admin" | "user" | null = null;
 
   const envUsernameMatch =
     (envUsername !== "" && uInputLower === envUsername.toLowerCase()) ||
@@ -59,6 +61,7 @@ export async function loginAction(
       if (isBcryptMatch) {
         authenticatedUserEmail = dbUser.email;
         mustChangePassword = Boolean(dbUser.mustChangePassword);
+        signedInRole = dbUser.role === "admin" ? "admin" : "user";
       }
     }
 
@@ -66,6 +69,7 @@ export async function loginAction(
       authenticatedUserEmail = uInputLower;
       const newPasswordHash = bcrypt.hashSync(passwordInput, 10);
       const role = isBootstrapAdmin(uInputLower) ? "admin" : "user";
+      signedInRole = role;
 
       if (dbUser) {
         await db
@@ -98,21 +102,11 @@ export async function loginAction(
     return { error: "Invalid username or password." };
   }
 
+  forgetSessionUser(authenticatedUserEmail);
   await setSessionCookie(authenticatedUserEmail, mustChangePassword);
   if (mustChangePassword) redirect("/change-password");
 
-  let role: string | null = null;
-  try {
-    const [row] = await db
-      .select({ role: users.role })
-      .from(users)
-      .where(eq(users.email, authenticatedUserEmail))
-      .limit(1);
-    role = row?.role ?? null;
-  } catch {
-    role = isBootstrapAdmin(authenticatedUserEmail) ? "admin" : "user";
-  }
-  redirect(homeForRole(role));
+  redirect(homeForRole(signedInRole ?? (isBootstrapAdmin(authenticatedUserEmail) ? "admin" : "user")));
 }
 
 export async function logoutAction(): Promise<void> {

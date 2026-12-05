@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { vaultNotes } from "@/db/schema";
 import type { NoteKind, VaultNote } from "@/lib/noteTypes";
@@ -84,11 +84,27 @@ export async function listNotes(userId: string): Promise<VaultNote[]> {
   return rows.map(toNote);
 }
 
+async function listNoteIndex(userId: string): Promise<VaultNote[]> {
+  await ensureNotesTable();
+  const rows = await db
+    .select({
+      id: vaultNotes.id,
+      parentId: vaultNotes.parentId,
+      title: vaultNotes.title,
+      kind: vaultNotes.kind,
+      createdAt: vaultNotes.createdAt,
+      updatedAt: vaultNotes.updatedAt,
+    })
+    .from(vaultNotes)
+    .where(eq(vaultNotes.userId, userId));
+  return rows.map((row) => ({ ...row, content: "" }));
+}
+
 export async function createNote(
   userId: string,
   input: { kind: NoteKind; parentId: number | null; title?: string | null }
 ): Promise<{ note?: VaultNote; error?: string }> {
-  const notes = await listNotes(userId);
+  const notes = await listNoteIndex(userId);
   if (input.parentId != null) {
     const parent = notes.find((note) => note.id === input.parentId);
     if (!parent || parent.kind !== "folder") return { error: "Pick a folder." };
@@ -120,7 +136,7 @@ export async function updateNote(
   id: number,
   input: { title?: unknown; content?: unknown; parentId?: unknown }
 ): Promise<{ note?: VaultNote; error?: string; status?: number }> {
-  const notes = await listNotes(userId);
+  const notes = await listNoteIndex(userId);
   const current = notes.find((note) => note.id === id);
   if (!current) return { error: "Not found", status: 404 };
 
@@ -167,11 +183,9 @@ export async function updateNote(
 }
 
 export async function deleteNote(userId: string, id: number): Promise<boolean> {
-  const notes = await listNotes(userId);
+  const notes = await listNoteIndex(userId);
   if (!notes.some((note) => note.id === id)) return false;
-  const ids = descendants(notes, id);
-  for (const noteId of [...ids].reverse()) {
-    await db.delete(vaultNotes).where(and(eq(vaultNotes.id, noteId), eq(vaultNotes.userId, userId)));
-  }
+  const ids = [...descendants(notes, id)];
+  await db.delete(vaultNotes).where(and(eq(vaultNotes.userId, userId), inArray(vaultNotes.id, ids)));
   return true;
 }

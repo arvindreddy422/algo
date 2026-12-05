@@ -9,7 +9,7 @@ import { db } from "@/db";
 import { initDb } from "@/db/init";
 import { users } from "@/db/schema";
 import { isBootstrapAdmin } from "@/lib/auth";
-import { getSessionUser } from "@/lib/sessionUser";
+import { forgetSessionUser, getSessionUser } from "@/lib/sessionUser";
 import { setSessionCookie } from "@/lib/sessionCookie";
 
 export type ManagedUser = {
@@ -150,6 +150,7 @@ export async function setUserRoleAction(userId: string, role: "admin" | "user"):
     }
 
     await db.update(users).set({ role }).where(eq(users.id, person.id));
+    forgetSessionUser(person.email);
   } catch (err) {
     console.error("Role update failed:", err);
     return { error: "Could not update that role. Try again." };
@@ -185,6 +186,7 @@ export async function resetPasswordAction(userId: string, temporaryPassword: str
         mustChangePassword: true,
       })
       .where(eq(users.id, person.id));
+    forgetSessionUser(person.email);
   } catch (err) {
     console.error("Password reset failed:", err);
     return { error: "Could not reset that password. Try again." };
@@ -214,6 +216,7 @@ export async function deleteUserAction(userId: string): Promise<ActionResult> {
     if (isBootstrapAdmin(person.email)) return { error: "The owner account cannot be removed." };
 
     await db.delete(users).where(eq(users.id, person.id));
+    forgetSessionUser(person.email);
   } catch (err) {
     console.error("Delete user failed:", err);
     return { error: "Could not remove that person. Try again." };
@@ -257,6 +260,7 @@ export async function changePasswordAction(
         mustChangePassword: false,
       })
       .where(eq(users.id, me.id));
+    forgetSessionUser(me.email);
   } catch (err) {
     console.error("Password change failed:", err);
     return { error: "Could not save that password. Try again." };

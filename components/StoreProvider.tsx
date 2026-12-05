@@ -1,34 +1,36 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useAppStore } from "@/store/useAppStore";
 import { useSqlStore } from "@/store/useSqlStore";
 import type { Problem, SqlProblem, SqlPrerequisite } from "@/types";
-import type { ProblemOrder } from "@/features/study/schedule";
 
-type Stats = {
-  dailyGoal?: number;
-  streak?: number;
-  lastActiveDate?: string | null;
-  problemOrder?: ProblemOrder;
-};
+let navMeta: Promise<void> | null = null;
+
+function loadNavMeta() {
+  navMeta ??= fetch("/api/nav-meta")
+    .then(async (res) => {
+      if (!res.ok) return;
+      const body = await res.json();
+      if (body.stats) useAppStore.getState().initStats(body.stats);
+      if (body.dueCounts) useAppStore.getState().setDueCounts(body.dueCounts);
+    })
+    .catch(() => {
+      navMeta = null;
+    });
+  return navMeta;
+}
 
 export function StoreProvider({
-  stats,
-  dueCounts,
+  isAdmin,
   children,
 }: {
-  stats: Stats;
-  dueCounts: { dsa: number; sql: number };
+  isAdmin: boolean;
   children: React.ReactNode;
 }) {
-  const initialized = useRef(false);
-
-  if (!initialized.current) {
-    useAppStore.getState().initStats(stats);
-    useAppStore.getState().setDueCounts(dueCounts);
-    initialized.current = true;
-  }
+  useEffect(() => {
+    if (isAdmin) void loadNavMeta();
+  }, [isAdmin]);
 
   return <>{children}</>;
 }

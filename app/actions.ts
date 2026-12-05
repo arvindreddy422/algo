@@ -10,7 +10,7 @@ import {
   sqlProblemProgress,
   sqlPrerequisiteProgress,
 } from "@/db/schema";
-import { and, eq, isNotNull, isNull, lte, sql } from "drizzle-orm";
+import { and, count, eq, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import { ConfidenceLevel, Problem, SqlProblem, SqlPrerequisite } from "@/types";
 import { solvedFields, type ProblemOrder } from "@/features/study/schedule";
 import { getSessionUser } from "@/lib/sessionUser";
@@ -26,7 +26,57 @@ const EMPTY_STATS = {
   problemOrder: "EasyFirst" as ProblemOrder,
 };
 
-let legacyClaimed = false;
+const LIST_FRESH_MS = 30_000;
+
+let legacyClaim: Promise<void> | null = null;
+const dsaLists = new Map<string, { at: number; data: Problem[] }>();
+const sqlLists = new Map<string, { at: number; data: SqlProblem[] }>();
+const prerequisiteLists = new Map<string, { at: number; data: SqlPrerequisite[] }>();
+
+let problemCatalog: Promise<(typeof problems.$inferSelect)[]> | null = null;
+let sqlProblemCatalog: Promise<(typeof sqlProblems.$inferSelect)[]> | null = null;
+let prerequisiteCatalog: Promise<(typeof sqlPrerequisites.$inferSelect)[]> | null = null;
+
+function problemRows() {
+  problemCatalog ??= db.select().from(problems).catch((error) => {
+    problemCatalog = null;
+    throw error;
+  });
+  return problemCatalog;
+}
+
+function sqlProblemRows() {
+  sqlProblemCatalog ??= db.select().from(sqlProblems).catch((error) => {
+    sqlProblemCatalog = null;
+    throw error;
+  });
+  return sqlProblemCatalog;
+}
+
+function prerequisiteRows() {
+  prerequisiteCatalog ??= db.select().from(sqlPrerequisites).catch((error) => {
+    prerequisiteCatalog = null;
+    throw error;
+  });
+  return prerequisiteCatalog;
+}
+
+function remember<T>(map: Map<string, { at: number; data: T }>, userId: string, data: T) {
+  map.set(userId, { at: Date.now(), data });
+  return data;
+}
+
+function fresh<T>(map: Map<string, { at: number; data: T }>, userId: string) {
+  const hit = map.get(userId);
+  if (!hit || Date.now() - hit.at > LIST_FRESH_MS) return null;
+  return hit.data;
+}
+
+function forgetStudyLists(userId: string) {
+  dsaLists.delete(userId);
+  sqlLists.delete(userId);
+  prerequisiteLists.delete(userId);
+}
 
 async function requireUserId() {
   const user = await getSessionUser();
@@ -81,9 +131,16 @@ function toSqlProblem(row: typeof sqlProblems.$inferSelect, progress?: ProgressR
   };
 }
 
-export async function claimLegacyProgress(userId: string) {
+function claimLegacyProgress(userId: string) {
+  legacyClaim ??= claimLegacyProgressOnce(userId).catch((error) => {
+    legacyClaim = null;
+    throw error;
+  });
+  return legacyClaim;
+}
+
+async function claimLegacyProgressOnce(userId: string) {
   await ensureProgressSchema();
-  if (legacyClaimed) return;
 
   const [dsaRows, sqlRows, prerequisiteRows] = await Promise.all([
     db.select({ problemId: problemProgress.problemId }).from(problemProgress).limit(1),
@@ -126,7 +183,6 @@ export async function claimLegacyProgress(userId: string) {
     `);
   }
 
-  legacyClaimed = true;
 }
 
 async function ensureStats(userId: string) {
@@ -155,14 +211,16 @@ function presentStats(row: typeof userStats.$inferSelect) {
 export async function getProblems() {
   const userId = await requireUserId();
   if (!userId) return [];
+  const cached = fresh(dsaLists, userId);
+  if (cached) return cached;
   await claimLegacyProgress(userId);
 
   const [catalog, progress] = await Promise.all([
-    db.select().from(problems),
+    problemRows(),
     db.select().from(problemProgress).where(eq(problemProgress.userId, userId)),
   ]);
   const byId = new Map(progress.map((row) => [row.problemId, row]));
-  return catalog.map((row) => toProblem(row, byId.get(row.id)));
+  return remember(dsaLists, userId, catalog.map((row) => toProblem(row, byId.get(row.id))));
 }
 
 export async function getUserStats() {
@@ -179,9 +237,9 @@ export async function getDueCounts() {
   await claimLegacyProgress(userId);
 
   const now = new Date().toISOString();
-  const due = (table: typeof problemProgress | typeof sqlProblemProgress) =>
-    db
-      .select({ problemId: table.problemId })
+  const due = async (table: typeof problemProgress | typeof sqlProblemProgress) => {
+    const [row] = await db
+      .select({ total: count() })
       .from(table)
       .where(
         and(
@@ -191,9 +249,11 @@ export async function getDueCounts() {
           lte(table.reviewDate, now),
         ),
       );
+    return row?.total ?? 0;
+  };
 
   const [dsa, sqlDue] = await Promise.all([due(problemProgress), due(sqlProblemProgress)]);
-  return { dsa: dsa.length, sql: sqlDue.length };
+  return { dsa, sql: sqlDue };
 }
 
 export async function updateDailyGoal(goal: number) {
@@ -223,14 +283,10 @@ async function upsertProgress(
   problemId: number,
   updates: ProgressUpdate,
 ) {
-  const existing = await db
-    .select()
-    .from(table)
-    .where(and(eq(table.userId, userId), eq(table.problemId, problemId)))
-    .limit(1);
-
-  if (!existing[0]) {
-    await db.insert(table).values({
+  forgetStudyLists(userId);
+  await db
+    .insert(table)
+    .values({
       userId,
       problemId,
       status: updates.status ?? "pending",
@@ -240,14 +296,11 @@ async function upsertProgress(
       solvedAt: updates.solvedAt ?? null,
       reviewDate: updates.reviewDate ?? null,
       confidence: updates.confidence ?? null,
+    })
+    .onConflictDoUpdate({
+      target: [table.userId, table.problemId],
+      set: updates,
     });
-    return;
-  }
-
-  await db
-    .update(table)
-    .set(updates)
-    .where(and(eq(table.userId, userId), eq(table.problemId, problemId)));
 }
 
 export async function updateProblemStatus(id: number, updates: ProgressUpdate) {
@@ -264,46 +317,58 @@ export async function markSolvedAction(
 ) {
   const userId = await requireUserId();
   if (!userId) return;
-  const existing = await db
-    .select()
+  const [existing] = await db
+    .select({
+      attempts: problemProgress.attempts,
+      solveTime: problemProgress.solveTime,
+      notes: problemProgress.notes,
+    })
     .from(problemProgress)
     .where(and(eq(problemProgress.userId, userId), eq(problemProgress.problemId, id)))
     .limit(1);
-  const current = existing[0] ?? { attempts: 0, solveTime: 0, notes: null };
+  const current = existing ?? { attempts: 0, solveTime: 0, notes: null };
   await upsertProgress(problemProgress, userId, id, solvedFields(current, timeSpent, confidence, notes));
 }
 
 export async function getSqlProblems() {
   const userId = await requireUserId();
   if (!userId) return [];
+  const cached = fresh(sqlLists, userId);
+  if (cached) return cached;
   await claimLegacyProgress(userId);
 
   const [catalog, progress] = await Promise.all([
-    db.select().from(sqlProblems),
+    sqlProblemRows(),
     db.select().from(sqlProblemProgress).where(eq(sqlProblemProgress.userId, userId)),
   ]);
   const byId = new Map(progress.map((row) => [row.problemId, row]));
-  return catalog.map((row) => toSqlProblem(row, byId.get(row.id)));
+  return remember(sqlLists, userId, catalog.map((row) => toSqlProblem(row, byId.get(row.id))));
 }
 
 export async function getSqlPrerequisites() {
   const userId = await requireUserId();
   if (!userId) return [];
+  const cached = fresh(prerequisiteLists, userId);
+  if (cached) return cached;
   await claimLegacyProgress(userId);
 
   const [catalog, progress] = await Promise.all([
-    db.select().from(sqlPrerequisites),
+    prerequisiteRows(),
     db.select().from(sqlPrerequisiteProgress).where(eq(sqlPrerequisiteProgress.userId, userId)),
   ]);
   const done = new Set(progress.filter((row) => row.completed).map((row) => row.prerequisiteId));
-  return catalog.map((row): SqlPrerequisite => ({
-    id: row.id,
-    topic: row.topic,
-    title: row.title,
-    description: row.description,
-    docUrl: row.docUrl ?? undefined,
-    completed: done.has(row.id),
-  }));
+  return remember(
+    prerequisiteLists,
+    userId,
+    catalog.map((row): SqlPrerequisite => ({
+      id: row.id,
+      topic: row.topic,
+      title: row.title,
+      description: row.description,
+      docUrl: row.docUrl ?? undefined,
+      completed: done.has(row.id),
+    })),
+  );
 }
 
 export async function updateSqlProblemStatus(id: number, updates: ProgressUpdate) {
@@ -320,31 +385,28 @@ export async function markSqlSolvedAction(
 ) {
   const userId = await requireUserId();
   if (!userId) return;
-  const existing = await db
-    .select()
+  const [existing] = await db
+    .select({
+      attempts: sqlProblemProgress.attempts,
+      solveTime: sqlProblemProgress.solveTime,
+      notes: sqlProblemProgress.notes,
+    })
     .from(sqlProblemProgress)
     .where(and(eq(sqlProblemProgress.userId, userId), eq(sqlProblemProgress.problemId, id)))
     .limit(1);
-  const current = existing[0] ?? { attempts: 0, solveTime: 0, notes: null };
+  const current = existing ?? { attempts: 0, solveTime: 0, notes: null };
   await upsertProgress(sqlProblemProgress, userId, id, solvedFields(current, timeSpent, confidence, notes));
 }
 
 export async function togglePrerequisite(id: number, completed: boolean) {
   const userId = await requireUserId();
   if (!userId) return;
-  const existing = await db
-    .select()
-    .from(sqlPrerequisiteProgress)
-    .where(and(eq(sqlPrerequisiteProgress.userId, userId), eq(sqlPrerequisiteProgress.prerequisiteId, id)))
-    .limit(1);
-
-  if (!existing[0]) {
-    await db.insert(sqlPrerequisiteProgress).values({ userId, prerequisiteId: id, completed });
-    return;
-  }
-
+  forgetStudyLists(userId);
   await db
-    .update(sqlPrerequisiteProgress)
-    .set({ completed })
-    .where(and(eq(sqlPrerequisiteProgress.userId, userId), eq(sqlPrerequisiteProgress.prerequisiteId, id)));
+    .insert(sqlPrerequisiteProgress)
+    .values({ userId, prerequisiteId: id, completed })
+    .onConflictDoUpdate({
+      target: [sqlPrerequisiteProgress.userId, sqlPrerequisiteProgress.prerequisiteId],
+      set: { completed },
+    });
 }

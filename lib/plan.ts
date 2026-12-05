@@ -23,6 +23,7 @@ const ITEM_MAX = 120;
 const NOTE_MAX = 2000;
 
 let ready: Promise<void> | null = null;
+const boardsReady = new Set<string>();
 
 function ensurePlanTables() {
   ready ??= (async () => {
@@ -97,8 +98,17 @@ function toItem(row: typeof planItems.$inferSelect): PlanItem {
 
 async function ensureBoard(userId: string) {
   await ensurePlanTables();
-  const existing = await db.select().from(planBoards).where(eq(planBoards.userId, userId)).limit(1);
-  if (existing[0]) return existing[0];
+  if (boardsReady.has(userId)) return;
+
+  const existing = await db
+    .select({ userId: planBoards.userId })
+    .from(planBoards)
+    .where(eq(planBoards.userId, userId))
+    .limit(1);
+  if (existing[0]) {
+    boardsReady.add(userId);
+    return;
+  }
 
   const now = new Date().toISOString();
   try {
@@ -110,18 +120,25 @@ async function ensureBoard(userId: string) {
       updatedAt: now,
     });
   } catch {
-    const again = await db.select().from(planBoards).where(eq(planBoards.userId, userId)).limit(1);
-    if (again[0]) return again[0];
-    throw new Error("Could not create the plan.");
+    const again = await db
+      .select({ userId: planBoards.userId })
+      .from(planBoards)
+      .where(eq(planBoards.userId, userId))
+      .limit(1);
+    if (!again[0]) throw new Error("Could not create the plan.");
   }
-
-  const created = await db.select().from(planBoards).where(eq(planBoards.userId, userId)).limit(1);
-  if (!created[0]) throw new Error("Could not create the plan.");
-  return created[0];
+  boardsReady.add(userId);
 }
 
 export async function getPlan(userId: string): Promise<PlanSnapshot> {
-  const board = await ensureBoard(userId);
+  await ensurePlanTables();
+  const boards = await db.select().from(planBoards).where(eq(planBoards.userId, userId)).limit(1);
+  const board = boards[0];
+  if (!board) {
+    return { plan: { title: "21 day plan", startDate: null }, items: [], checks: [], notes: [] };
+  }
+  boardsReady.add(userId);
+
   const [items, checks, notes] = await Promise.all([
     db.select().from(planItems).where(eq(planItems.userId, userId)).orderBy(asc(planItems.position), asc(planItems.id)),
     db.select().from(planChecks).where(eq(planChecks.userId, userId)),
@@ -140,7 +157,6 @@ export async function updatePlan(
   userId: string,
   input: { title?: string; startDate?: string }
 ): Promise<PlanBoard> {
-  await ensureBoard(userId);
   const patch: Partial<typeof planBoards.$inferInsert> = { updatedAt: new Date().toISOString() };
   if (input.title != null) patch.title = input.title;
   if (input.startDate != null) {
@@ -149,7 +165,14 @@ export async function updatePlan(
   }
 
   const rows = await db.update(planBoards).set(patch).where(eq(planBoards.userId, userId)).returning();
-  return { title: rows[0].title, startDate: rows[0].startDate };
+  if (rows[0]) {
+    boardsReady.add(userId);
+    return { title: rows[0].title, startDate: rows[0].startDate };
+  }
+
+  await ensureBoard(userId);
+  const created = await db.update(planBoards).set(patch).where(eq(planBoards.userId, userId)).returning();
+  return { title: created[0].title, startDate: created[0].startDate };
 }
 
 export async function resetPlan(userId: string, startDate: string): Promise<PlanSnapshot> {
@@ -158,35 +181,34 @@ export async function resetPlan(userId: string, startDate: string): Promise<Plan
   const now = new Date().toISOString();
   await db.delete(planChecks).where(eq(planChecks.userId, userId));
   await db.delete(planNotes).where(eq(planNotes.userId, userId));
-  await db
+  const [board] = await db
     .update(planBoards)
     .set({ startDate, updatedAt: now })
-    .where(eq(planBoards.userId, userId));
-  return getPlan(userId);
-}
-
-async function ownedItem(userId: string, id: number) {
-  const rows = await db
+    .where(eq(planBoards.userId, userId))
+    .returning();
+  const items = await db
     .select()
     .from(planItems)
-    .where(and(eq(planItems.id, id), eq(planItems.userId, userId)))
-    .limit(1);
-  return rows[0] ?? null;
+    .where(eq(planItems.userId, userId))
+    .orderBy(asc(planItems.position), asc(planItems.id));
+  return {
+    plan: { title: board.title, startDate: board.startDate },
+    items: items.map(toItem),
+    checks: [],
+    notes: [],
+  };
 }
 
 export async function addPlanItem(userId: string, title: string): Promise<PlanItem> {
   await ensureBoard(userId);
-  const existing = await db.select({ id: planItems.id }).from(planItems).where(eq(planItems.userId, userId));
-  if (existing.length >= PLAN_ITEM_MAX) {
-    throw new Error(`Keep the daily list to ${PLAN_ITEM_MAX} items.`);
-  }
-
   const rows = await db
     .select({ position: planItems.position })
     .from(planItems)
-    .where(eq(planItems.userId, userId))
-    .orderBy(asc(planItems.position));
-  const position = rows.length === 0 ? 0 : rows[rows.length - 1].position + 1;
+    .where(eq(planItems.userId, userId));
+  if (rows.length >= PLAN_ITEM_MAX) {
+    throw new Error(`Keep the daily list to ${PLAN_ITEM_MAX} items.`);
+  }
+  const position = rows.reduce((max, row) => Math.max(max, row.position), -1) + 1;
 
   const inserted = await db
     .insert(planItems)
@@ -207,26 +229,26 @@ export async function renamePlanItem(userId: string, id: number, title: string):
 
 export async function movePlanItem(userId: string, id: number, direction: "up" | "down"): Promise<PlanItem[] | null> {
   await ensurePlanTables();
-  const item = await ownedItem(userId, id);
-  if (!item) return null;
-
   const ordered = await db
     .select()
     .from(planItems)
     .where(eq(planItems.userId, userId))
     .orderBy(asc(planItems.position), asc(planItems.id));
   const index = ordered.findIndex((row) => row.id === id);
+  if (index < 0) return null;
   const next = index + (direction === "up" ? -1 : 1);
   if (next < 0 || next >= ordered.length) return ordered.map(toItem);
 
-  const copy = ordered.slice();
-  const [moved] = copy.splice(index, 1);
-  copy.splice(next, 0, moved);
-  for (let position = 0; position < copy.length; position += 1) {
-    if (copy[position].position === position) continue;
-    await db.update(planItems).set({ position }).where(eq(planItems.id, copy[position].id));
-  }
-  return copy.map((row, position) => ({ id: row.id, title: row.title, position }));
+  const current = ordered[index];
+  const neighbor = ordered[next];
+  await Promise.all([
+    db.update(planItems).set({ position: neighbor.position }).where(eq(planItems.id, current.id)),
+    db.update(planItems).set({ position: current.position }).where(eq(planItems.id, neighbor.id)),
+  ]);
+  const reordered = ordered.slice();
+  const [moved] = reordered.splice(index, 1);
+  reordered.splice(next, 0, moved);
+  return reordered.map(toItem);
 }
 
 export async function deletePlanItem(userId: string, id: number): Promise<boolean> {
@@ -242,17 +264,29 @@ export async function deletePlanItem(userId: string, id: number): Promise<boolea
 export async function setPlanCheck(userId: string, day: number, itemId: number, done: boolean) {
   await ensurePlanTables();
   if (!validDay(day)) throw new Error("That day is outside the 21.");
-  const item = await ownedItem(userId, itemId);
-  if (!item) return null;
 
-  if (done) {
-    await db.insert(planChecks).values({ userId, itemId, day }).onConflictDoNothing();
-  } else {
+  if (!done) {
     await db
       .delete(planChecks)
       .where(and(eq(planChecks.userId, userId), eq(planChecks.itemId, itemId), eq(planChecks.day, day)));
+    return true;
   }
-  return true;
+
+  const inserted = await db.all<{ item_id: number }>(sql`
+    INSERT INTO plan_checks (user_id, item_id, day)
+    SELECT user_id, id, ${day} FROM plan_items
+    WHERE user_id = ${userId} AND id = ${itemId}
+    ON CONFLICT (user_id, item_id, day) DO NOTHING
+    RETURNING item_id
+  `);
+  if (inserted.length > 0) return true;
+
+  const [item] = await db
+    .select({ id: planItems.id })
+    .from(planItems)
+    .where(and(eq(planItems.id, itemId), eq(planItems.userId, userId)))
+    .limit(1);
+  return item ? true : null;
 }
 
 export async function setPlanDay(userId: string, day: number, complete: boolean) {
@@ -276,19 +310,12 @@ export async function savePlanNote(userId: string, day: number, note: string) {
   await ensurePlanTables();
   if (!validDay(day)) throw new Error("That day is outside the 21.");
   const now = new Date().toISOString();
-  const existing = await db
-    .select({ day: planNotes.day })
-    .from(planNotes)
-    .where(and(eq(planNotes.userId, userId), eq(planNotes.day, day)))
-    .limit(1);
-
-  if (existing[0]) {
-    await db
-      .update(planNotes)
-      .set({ note, updatedAt: now })
-      .where(and(eq(planNotes.userId, userId), eq(planNotes.day, day)));
-  } else {
-    await db.insert(planNotes).values({ userId, day, note, updatedAt: now });
-  }
+  await db
+    .insert(planNotes)
+    .values({ userId, day, note, updatedAt: now })
+    .onConflictDoUpdate({
+      target: [planNotes.userId, planNotes.day],
+      set: { note, updatedAt: now },
+    });
   return note;
 }

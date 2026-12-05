@@ -3,6 +3,7 @@ import { getSessionUser } from "@/lib/sessionUser";
 import {
   createDailyLog,
   isLogDate,
+  findDailyLogsByUrl,
   listDailyContributors,
   listDailyLogs,
   listDailyTopics,
@@ -79,14 +80,8 @@ export async function GET(req: NextRequest) {
 
   if (checkUrl != null) {
     const url = normalizeUrl(checkUrl);
-    const { entries } = url ? await listDailyLogs({ url }) : { entries: [] };
-    return NextResponse.json({
-      matches: entries.map((entry) => ({
-        id: entry.id,
-        title: entry.title,
-        addedByName: entry.addedByName,
-      })),
-    });
+    const matches = url ? await findDailyLogsByUrl(url) : [];
+    return NextResponse.json({ matches });
   }
 
   const requested = Number(params.get("page") ?? "1");

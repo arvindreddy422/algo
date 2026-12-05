@@ -2,7 +2,14 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { homeForRole, isAdminOnlyPath } from "@/lib/access";
 import { SESSION_COOKIE_NAME } from "@/lib/auth";
-import { getSessionUser } from "@/lib/sessionUser";
+import { getSessionUser, SESSION_USER_HEADER, type SessionUser } from "@/lib/sessionUser";
+
+function continueWith(request: NextRequest, user: SessionUser | null) {
+  const headers = new Headers(request.headers);
+  headers.delete(SESSION_USER_HEADER);
+  if (user) headers.set(SESSION_USER_HEADER, encodeURIComponent(JSON.stringify(user)));
+  return NextResponse.next({ request: { headers } });
+}
 
 export default async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -15,7 +22,7 @@ export default async function proxy(request: NextRequest) {
         { status: 403 }
       );
     }
-    return NextResponse.next();
+    return continueWith(request, user);
   }
 
   const isLoginPage = pathname === "/login";
@@ -37,7 +44,7 @@ export default async function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL(homeForRole(user.role), request.url));
   }
 
-  return NextResponse.next();
+  return continueWith(request, user);
 }
 
 export const config = {

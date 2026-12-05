@@ -204,7 +204,25 @@ export async function listDailyContributors(q?: string): Promise<{ id: string; n
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }
 
-export async function createDailyLog(input: DailyLogInput, userId: string): Promise<DailyLogEntry> {
+export async function findDailyLogsByUrl(url: string): Promise<{ id: number; title: string; addedByName: string }[]> {
+  const rows = await db
+    .select({
+      id: dailyLogs.id,
+      title: dailyLogs.title,
+      name: adder.name,
+      email: adder.email,
+    })
+    .from(dailyLogs)
+    .leftJoin(adder, eq(dailyLogs.addedBy, adder.id))
+    .where(eq(dailyLogs.url, url));
+  return rows.map((row) => ({
+    id: row.id,
+    title: row.title,
+    addedByName: displayName(row.name, row.email),
+  }));
+}
+
+export async function createDailyLog(input: DailyLogInput, userId: string): Promise<{ id: number }> {
   const now = new Date().toISOString();
   const [created] = await db
     .insert(dailyLogs)
@@ -222,15 +240,14 @@ export async function createDailyLog(input: DailyLogInput, userId: string): Prom
     })
     .returning({ id: dailyLogs.id });
 
-  const [row] = await logsQuery().where(eq(dailyLogs.id, created.id)).limit(1);
-  return toEntry(row);
+  return { id: created.id };
 }
 
 export async function updateDailyLog(
   id: number,
   input: Partial<DailyLogInput>,
   userId: string
-): Promise<DailyLogEntry | null> {
+): Promise<{ id: number } | null> {
   const updates: Record<string, unknown> = {
     updatedAt: new Date().toISOString(),
     updatedBy: userId,
@@ -250,9 +267,7 @@ export async function updateDailyLog(
     .returning({ id: dailyLogs.id });
 
   if (!updated) return null;
-
-  const [row] = await logsQuery().where(eq(dailyLogs.id, id)).limit(1);
-  return toEntry(row);
+  return { id: updated.id };
 }
 
 export async function deleteDailyLog(id: number): Promise<boolean> {
