@@ -17,6 +17,7 @@ export default function PythonDsaCheatSheetPage() {
       eyebrow="DSA · Weapons & Big Tech Arena"
       placeholder="Search weapons, patterns or companies… (e.g. heap, bisect, Google, Rippling, DSU, Fenwick)"
       related={{ href: "/", label: "DSA Dashboard" }}
+      singleColumn
     />
   );
 }
