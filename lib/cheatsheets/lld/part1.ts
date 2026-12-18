@@ -38,7 +38,7 @@ This sheet is the menu. A full system is what you write in the mock, from the ho
 {
     id: "the-round",
     title: "02 \u00b7 The round and the approach",
-    intro: "A low-level design slot is usually 45 to 60 minutes. The interviewer wants a model they could extend on Monday, and a hot path that is real code. Boxes with no behavior do not finish the round.",
+    intro: "Ask which round you have. An OOD discussion wants a model and one hot path. A machine-coding round wants a program that runs. The seven moves are the same. The clock is not.",
     groups: [
     {
       title: "Clock",
@@ -59,7 +59,20 @@ This sheet is the menu. A full system is what you write in the mock, from the ho
 7. Trace the success path and one rejection before you say you are done.
 
 Say this: "The nouns are the classes. The verbs are the methods. I will code the path that can fail, and leave the rest named."`, lang: "plaintext" }
-      ]
+      ],
+      tables: [
+        {
+          title: "Two rounds, one method",
+          columns: ["", "OOD discussion", "Machine coding"],
+          rows: [
+            ["Length", "45–60 min", "60–120 min, often 90"],
+            ["You produce", "requirements, classes, one hot path", "a program that runs the main flows"],
+            ["Where time goes", "model, then the method that can fail", "a thin model, then code, then one change"],
+            ["Pass line", "a new rule adds a class", "three flows run, including one rejection"],
+            ["Usual prompts", "parking, elevator, library, chess", "splitwise, seats, cache, rate limiter, snake"],
+          ],
+        },
+      ],
     }
     ],
   },

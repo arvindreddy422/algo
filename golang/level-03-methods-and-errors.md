@@ -178,6 +178,22 @@ The `:=` trap: inside an `if` block, `err := fn()` creates a new `err`. The oute
 
 `io.Reader.Read` may return `n > 0` together with an error, including `io.EOF`. Process the bytes, then the error. `io.Copy` and `io.ReadAll` already do. `io.EOF` from `Read` means no more bytes. `io.Copy` treats that as success and returns a nil error.
 
+```go
+buf := make([]byte, 4096)
+for {
+    n, err := r.Read(buf)
+    if n > 0 {
+        process(buf[:n])
+    }
+    if err == io.EOF {
+        break
+    }
+    if err != nil {
+        return err
+    }
+}
+```
+
 ## 7. Functional options, a small pattern
 
 When a constructor grows past two or three knobs, options are functions that edit an unexported config.

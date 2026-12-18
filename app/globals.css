@@ -130,3 +130,23 @@
     @apply font-sans;
   }
 }
+
+.db-code .shiki,
+.go-code .shiki,
+.cs-code .shiki {
+  margin: 0;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 100%;
+  padding: 0.9rem 1.05rem;
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13.5px;
+  line-height: 1.65;
+  tab-size: 4;
+}
+
+.db-code .shiki span,
+.go-code .shiki span,
+.cs-code .shiki span {
+  background-color: transparent !important;
+}

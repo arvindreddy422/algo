@@ -144,7 +144,7 @@ What gets a no, from the source notes: unbounded goroutines, a mutex copied by v
 
 What you say about two years of backend work: one story, with a number. A latency you cut, a race you found, a queue that deadlocked, a migration you finished. Situation, what you specifically did, what changed. Then stop.
 
-The projects in `interview-months/` are the evidence behind the story. The story is not a tour of the repositories. Month 6 (`interview-months/month-06-interview-execution.md`) is the timed redo of this page.
+Keep the story tight and concrete, backed by systems you have actually built and profiled, not a tour of repositories.
 
 If there is a minute at the end, ask how the on-call rotation works for the service this role owns, what the last incident was, and whether the hot path is allocation-sensitive or mostly IO.
 
@@ -173,6 +173,4 @@ If those six come out clean, you can take the rest of the hour.
 - You can draw three boxes for webhooks, the gateway, and the key-value store, and you can name the failure in each.
 - You can open the right pprof endpoint for CPU, heap, goroutines, and a trace.
 - The six sentences in section 10 come out without the page.
-- You know which month in `interview-months/` builds the system you just described.
-
-The build plan starts at `interview-months/README.md`. Month 1 assumes levels 1 through 5 and 7. Month 3 assumes level 6 and level 8. Month 4 assumes level 9.
+- You can explain one concrete production story (latency, race, deadlock, or migration) in under two minutes.

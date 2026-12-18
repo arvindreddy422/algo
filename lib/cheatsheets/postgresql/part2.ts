@@ -1885,6 +1885,34 @@ with cur.copy("COPY events (user_id, kind, created_at) FROM STDIN") as copy:
         copy.write_row(row)
 // node: pg-copy-streams;  Go: pool.CopyFrom(ctx, pgx.Identifier{"events"}, cols, pgx.CopyFromRows(rows))`,
           },
+          {
+            title: "Transactional outbox + idempotency key",
+            added: true,
+            lang: "sql",
+            desc: "Avoid dual-write bugs between Postgres and Kafka/webhooks: write the business row and the outbox event in one transaction, and deduplicate webhooks with a unique idempotency key.",
+            code: `BEGIN;
+INSERT INTO payments (provider_event_id, amount_cents, status)
+VALUES ($1, $2, 'captured')
+ON CONFLICT (provider_event_id) DO NOTHING
+RETURNING id;
+-- Only if a row was returned (not a duplicate webhook):
+INSERT INTO outbox_events (topic, payload)
+VALUES ('payment.captured', jsonb_build_object('payment_id', $3, 'amount', $2));
+COMMIT;`,
+          },
+          {
+            title: "Keyset (cursor) pagination with row-value comparison",
+            added: true,
+            lang: "sql",
+            desc: "Pair a composite B-tree index on (created_at DESC, id DESC) with a tuple comparison so deep pages never scan and discard OFFSET rows.",
+            code: `CREATE INDEX CONCURRENTLY idx_orders_cursor ON orders (created_at DESC, id DESC);
+
+SELECT id, created_at, total
+FROM orders
+WHERE (created_at, id) < ($1, $2)
+ORDER BY created_at DESC, id DESC
+LIMIT 25;`,
+          },
         ],
         tables: [
           {
@@ -1897,6 +1925,45 @@ with cur.copy("COPY events (user_id, kind, created_at) FROM STDIN") as copy:
               ["temporary tables", "they belong to one server session", "ON COMMIT DROP inside one transaction"],
               ["protocol level prepared statements", "the statement lives on one server connection", "PgBouncer 1.21+ max_prepared_statements"],
             ],
+          },
+        ],
+      },
+      {
+        title: "Zero-Downtime Migrations",
+        snippets: [
+          {
+            title: "Guard every migration with lock_timeout",
+            added: true,
+            lang: "sql",
+            desc: "An ALTER TABLE waits for an ACCESS EXCLUSIVE lock; while queued, it blocks all new SELECTs and writes behind it. Fail fast with lock_timeout and retry rather than taking down the app.",
+            code: `SET lock_timeout = '2s';
+SET statement_timeout = '30s';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS notes text DEFAULT '';`,
+            note: "Since PostgreSQL 11, ADD COLUMN ... DEFAULT with a constant (non-volatile) value is metadata-only and does not rewrite the table.",
+          },
+          {
+            title: "Add CHECK or FOREIGN KEY without blocking reads/writes",
+            added: true,
+            lang: "sql",
+            desc: "NOT VALID skips scanning existing rows under ACCESS EXCLUSIVE; VALIDATE CONSTRAINT then scans under SHARE UPDATE EXCLUSIVE, allowing normal reads and writes concurrently.",
+            code: `-- Step 1: fast metadata lock only
+ALTER TABLE orders
+  ADD CONSTRAINT fk_orders_user FOREIGN KEY (user_id) REFERENCES users (id) NOT VALID;
+
+-- Step 2: validates existing rows without blocking reads/writes
+ALTER TABLE orders VALIDATE CONSTRAINT fk_orders_user;`,
+          },
+          {
+            title: "Build or drop indexes online with CONCURRENTLY",
+            added: true,
+            lang: "sql",
+            desc: "Must run outside an explicit BEGIN/COMMIT block. Check pg_index.indisvalid if a build fails mid-way, because an invalid index is still updated on writes without helping reads.",
+            code: `CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_orders_user_created
+  ON orders (user_id, created_at DESC);
+
+-- If it failed and left an INVALID index:
+DROP INDEX CONCURRENTLY IF EXISTS idx_orders_user_created;`,
+            warn: "Never run CREATE INDEX (without CONCURRENTLY) on a busy production table: it blocks all INSERT/UPDATE/DELETE until finished.",
           },
         ],
       },

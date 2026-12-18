@@ -17,6 +17,7 @@ export default function PostgresCheatSheetPage() {
       versions={PG_VERSIONS}
       versionLabel="PG"
       related={{ href: "/cheatsheets/sql", label: "SQL cheat sheet" }}
+      singleColumn
     />
   );
 }

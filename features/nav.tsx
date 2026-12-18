@@ -20,12 +20,20 @@ import {
   DatabaseZap,
   MessagesSquare,
   Code2,
-  Brain,
-  Map,
+  BookOpen,
   Boxes,
+  Shapes,
   Network,
+  Compass,
+  KeyRound,
+  ShieldCheck,
+  Gauge,
+  Archive,
+  Building2,
+  ListChecks,
 } from "lucide-react";
 import { goLevels } from "@/lib/golang/catalog";
+import { PARTS as dbDesignParts } from "@/lib/db-design/outline";
 
 export type NavBadge = "dsa-review" | "sql-review";
 
@@ -41,6 +49,19 @@ export type NavGroup = {
   label: string;
   items: NavItem[];
   adminOnly?: boolean;
+};
+
+const dbDesignIcon: Record<(typeof dbDesignParts)[number]["id"], LucideIcon> = {
+  method: Compass,
+  model: Boxes,
+  identity: KeyRound,
+  integrity: ShieldCheck,
+  indexes: Gauge,
+  lifetime: Archive,
+  patterns: Shapes,
+  systems: Building2,
+  rules: ListChecks,
+  practice: PenLine,
 };
 
 export const navGroups: NavGroup[] = [
@@ -116,24 +137,6 @@ export const navGroups: NavGroup[] = [
     ],
   },
   {
-    label: "Mind",
-    adminOnly: true,
-    items: [
-      {
-        name: "Library",
-        href: "/mind",
-        icon: Brain,
-        isActive: (pathname) => pathname === "/mind",
-      },
-      {
-        name: "Roadmap",
-        href: "/mind/roadmap",
-        icon: Map,
-        isActive: (pathname) => pathname.startsWith("/mind/roadmap"),
-      },
-    ],
-  },
-  {
     label: "Interview",
     items: [
       {
@@ -148,6 +151,41 @@ export const navGroups: NavGroup[] = [
         icon: Code2,
         isActive: (pathname) => pathname.startsWith("/interview/golang"),
       },
+      {
+        name: "Database interviews",
+        href: "/interview/databases",
+        icon: Database,
+        isActive: (pathname) => pathname.startsWith("/interview/databases"),
+      },
+      {
+        name: "Database internals",
+        href: "/internals",
+        icon: BookOpen,
+        isActive: (pathname) => pathname.startsWith("/internals"),
+      },
+      {
+        name: "Low-level design",
+        href: "/lld",
+        icon: Shapes,
+        isActive: (pathname) => pathname === "/lld" || pathname.startsWith("/lld/"),
+      },
+    ],
+  },
+  {
+    label: "DB Design",
+    items: [
+      {
+        name: "Book",
+        href: "/db-design",
+        icon: BookOpen,
+        isActive: (pathname) => pathname === "/db-design",
+      },
+      ...dbDesignParts.map((part) => ({
+        name: part.short,
+        href: `/db-design/${part.slugs[0]}`,
+        icon: dbDesignIcon[part.id],
+        isActive: (pathname: string) => part.slugs.some((slug) => pathname === `/db-design/${slug}`),
+      })),
     ],
   },
   {

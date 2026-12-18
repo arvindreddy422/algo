@@ -181,9 +181,30 @@ Bounded concurrency is also a channel of capacity n, used as a semaphore: send b
 
 ## 6. errgroup and singleflight
 
-`golang.org/x/sync/errgroup`. `WithContext` cancels the derived context when the first function returns an error, or when the parent is cancelled. `Wait` still waits for every function and returns the first error. The functions must observe `ctx.Done()`. errgroup does not recover a panic. A panic still kills the process.
+`golang.org/x/sync/errgroup`. `WithContext` cancels the derived context when the first function returns an error, or when the parent is cancelled. `Wait` still waits for every function and returns the first error. The functions must observe `ctx.Done()`. `errgroup` does not recover a panic. A panic still kills the process.
+
+```go
+g, ctx := errgroup.WithContext(ctx)
+g.SetLimit(8)
+for _, url := range urls {
+    g.Go(func() error {
+        return fetch(ctx, url)
+    })
+}
+if err := g.Wait(); err != nil {
+    return err
+}
+```
 
 `singleflight` (`golang.org/x/sync/singleflight`). `Do(key, fn)` runs `fn` once while a call for that key is in flight. Concurrent callers wait and receive the same result. When the call finishes, the key is forgotten. It does not cache. The next request after the stampede misses again, and that is what a cache is for. Do not count a `context.Canceled` inside `fn` as a cached failure for the other waiters. They did not cancel.
+
+```go
+var sf singleflight.Group
+
+v, err, _ := sf.Do(key, func() (any, error) {
+    return loadFromDB(context.WithoutCancel(ctx), key)
+})
+```
 
 ## 7. Timers in select
 
@@ -211,6 +232,22 @@ For a timer created with `NewTimer`, Go 1.23 and later guarantee that a receive 
 ## 8. A leak
 
 A goroutine blocked on a channel or a `sync` primitive that nothing runnable can still reach is a leak. Bound the work, cancel, and close from the sender. `go.uber.org/goleak` in `TestMain` fails a test that leaked. Go 1.27 exposes `/debug/pprof/goroutineleak` for channels, `select`, `Mutex`, `RWMutex`, `WaitGroup`, and `Cond`. It misses a wait on a primitive still reachable from a global or from a running goroutine, and it misses a goroutine blocked in IO or in a spin lock.
+
+```go
+// Leaky if caller returns early: ch has no buffer, send blocks forever.
+// Fix: buffer by 1 for a single result, or select on ctx.Done().
+func fetchAsync(ctx context.Context) <-chan Result {
+    ch := make(chan Result, 1)
+    go func() {
+        res := doWork(ctx)
+        select {
+        case ch <- res:
+        case <-ctx.Done():
+        }
+    }()
+    return ch
+}
+```
 
 ## Practice
 

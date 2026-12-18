@@ -17,7 +17,10 @@ export function LayoutShell({
     pathname.startsWith("/golang") ||
     pathname.startsWith("/cheatsheets") ||
     pathname.startsWith("/interview") ||
-    pathname.startsWith("/mind");
+    pathname.startsWith("/internals") ||
+    pathname === "/lld" ||
+    pathname.startsWith("/lld/") ||
+    pathname.startsWith("/db-design");
 
   if (isBarePage) {
     return <div className="w-full h-screen overflow-auto">{children}</div>;

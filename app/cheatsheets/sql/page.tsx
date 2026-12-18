@@ -15,6 +15,7 @@ export default function SqlCheatSheetPage() {
       eyebrow="Cheat sheet · Standard SQL, MySQL, PostgreSQL"
       placeholder="Search clauses, functions or tasks… (e.g. left join, rank, upsert)"
       related={{ href: "/cheatsheets/postgresql", label: "PostgreSQL cheat sheet" }}
+      singleColumn
     />
   );
 }

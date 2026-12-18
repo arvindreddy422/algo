@@ -46,6 +46,7 @@ export async function CheatSheetPage({
   versionLabel,
   related,
   tools,
+  singleColumn = false,
 }: {
   sheet: CheatSheet;
   accent: Accent;
@@ -56,6 +57,7 @@ export async function CheatSheetPage({
   versionLabel?: string;
   related?: { href: string; label: string };
   tools?: ReactNode;
+  singleColumn?: boolean;
 }) {
   const sections = await renderSections(sheet);
   const guide = readGuide(sheet);
@@ -68,7 +70,7 @@ export async function CheatSheetPage({
   );
 
   return (
-    <div className="min-w-0 space-y-8 pb-16">
+    <div className={singleColumn ? "mx-auto max-w-4xl min-w-0 space-y-8 pb-16" : "min-w-0 space-y-8 pb-16"}>
       <header className={`rounded-3xl border bg-gradient-to-br via-white to-white p-6 shadow-sm dark:via-zinc-950 dark:to-zinc-950 sm:p-8 ${tone.header}`}>
         <p className={`text-sm font-semibold uppercase tracking-[0.18em] ${tone.eyebrow}`}>{eyebrow}</p>
         <h1 className="mt-2 flex items-center gap-3 text-4xl font-semibold tracking-tight text-zinc-950 dark:text-white">
@@ -98,7 +100,14 @@ export async function CheatSheetPage({
 
       {tools}
 
-      <CheatSheetView sections={sections} accent={accent} placeholder={placeholder} versions={versions} versionLabel={versionLabel} />
+      <CheatSheetView
+        sections={sections}
+        accent={accent}
+        placeholder={placeholder}
+        versions={versions}
+        versionLabel={versionLabel}
+        singleColumn={singleColumn}
+      />
 
       {guide && (
         <section id="guide" className="scroll-mt-6 border-t border-zinc-200 pt-10 dark:border-zinc-800">

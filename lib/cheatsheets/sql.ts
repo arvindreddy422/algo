@@ -1608,6 +1608,230 @@ SELECT * FROM recent WHERE id = 42;   -- lets the index on id be used`,
         },
       ],
     },
-    // __CONTINUE__
+    {
+      id: "dml-upserts",
+      title: "DML & Upserts",
+      added: true,
+      intro: "Insert, update, delete, and idempotent upserts across PostgreSQL and MySQL without race conditions.",
+      quick: [
+        ["Insert + return id (PG)", "INSERT INTO t (a) VALUES ($1) RETURNING id;"],
+        ["Upsert (PG)", "INSERT ... ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v;"],
+        ["Upsert (MySQL)", "INSERT ... ON DUPLICATE KEY UPDATE v = VALUES(v);"],
+        ["Ignore duplicate", "ON CONFLICT DO NOTHING / INSERT IGNORE"],
+      ],
+      groups: [
+        {
+          title: "Upserts & Joins in Writes",
+          snippets: [
+            {
+              title: "Upsert: ON CONFLICT vs ON DUPLICATE KEY",
+              lang: "sql",
+              added: true,
+              desc: "Never implement upsert as SELECT then INSERT/UPDATE in application code — two concurrent writers race. Let the unique constraint resolve it atomically.",
+              code: `-- PostgreSQL / SQLite
+INSERT INTO inventory (sku, qty)
+VALUES ('SKU-1', 10)
+ON CONFLICT (sku) DO UPDATE
+SET qty = inventory.qty + EXCLUDED.qty
+RETURNING sku, qty;
+
+-- MySQL 8+ (alias avoids deprecated VALUES() warning)
+INSERT INTO inventory (sku, qty)
+VALUES ('SKU-1', 10) AS new
+ON DUPLICATE KEY UPDATE qty = inventory.qty + new.qty;`,
+            },
+            {
+              title: "UPDATE from another table & safe batched DELETE",
+              lang: "sql",
+              added: true,
+              desc: "Large unbatched deletes hold locks and bloat WAL/undo logs. Batch deletes by primary key.",
+              code: `-- PostgreSQL: UPDATE ... FROM
+UPDATE orders o
+SET status = 'cancelled'
+FROM users u
+WHERE o.user_id = u.id AND u.deleted_at IS NOT NULL;
+
+-- MySQL: UPDATE ... JOIN
+UPDATE orders o
+JOIN users u ON u.id = o.user_id
+SET o.status = 'cancelled'
+WHERE u.deleted_at IS NOT NULL;
+
+-- Safe batched DELETE (PG): delete 1,000 old rows per transaction
+DELETE FROM audit_logs
+WHERE id IN (
+  SELECT id FROM audit_logs
+  WHERE created_at < NOW() - INTERVAL '90 days'
+  LIMIT 1000
+);`,
+            },
+            {
+              title: "MERGE: conditional insert, update, delete (SQL Standard / PG 15+)",
+              lang: "sql",
+              added: true,
+              code: `MERGE INTO accounts a
+USING staged_updates s ON a.id = s.id
+WHEN MATCHED AND s.closed THEN DELETE
+WHEN MATCHED THEN UPDATE SET balance = a.balance + s.delta
+WHEN NOT MATCHED THEN INSERT (id, balance) VALUES (s.id, s.delta);`,
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: "transactions-locking",
+      title: "Transactions, Isolation & Locking",
+      added: true,
+      intro: "Concurrency anomalies, isolation levels, optimistic vs pessimistic locking, and job queues.",
+      groups: [
+        {
+          title: "Isolation Levels & Anomalies",
+          tables: [
+            {
+              title: "Anomalies prevented by each ANSI isolation level",
+              added: true,
+              columns: ["Level", "Dirty Read", "Non-repeatable Read", "Phantom Read", "Write Skew"],
+              rows: [
+                ["READ UNCOMMITTED", "Possible", "Possible", "Possible", "Possible"],
+                ["READ COMMITTED (PG default)", "Prevented", "Possible", "Possible", "Possible"],
+                ["REPEATABLE READ (MySQL InnoDB default)", "Prevented", "Prevented", "Possible (PG prevents; InnoDB prevents via gap locks)", "Possible in snapshot isolation"],
+                ["SERIALIZABLE", "Prevented", "Prevented", "Prevented", "Prevented (aborts with 40001; retry)"],
+              ],
+            },
+          ],
+          snippets: [
+            {
+              title: "Prevent lost update: atomic conditional UPDATE vs FOR UPDATE",
+              lang: "sql",
+              added: true,
+              desc: "Reading a row in the app and updating it later loses updates even inside BEGIN/COMMIT under READ COMMITTED. Put the invariant in the WHERE clause or lock the row.",
+              code: `-- 1. Single-row atomic / optimistic check (preferred when possible)
+UPDATE seats
+SET status = 'sold', holder_id = $1, version = version + 1
+WHERE id = $2 AND status = 'free' AND version = $3
+RETURNING id;
+
+-- 2. Pessimistic row lock when multiple rows must stay consistent
+BEGIN;
+SELECT balance FROM accounts WHERE id = $1 FOR UPDATE;
+-- check balance >= amount in app or SQL, then update
+UPDATE accounts SET balance = balance - $2 WHERE id = $1;
+COMMIT;`,
+              warn: "Never hold a FOR UPDATE lock across external HTTP/payment API calls. Always lock multiple rows in a fixed ID order to prevent deadlocks.",
+            },
+            {
+              title: "Concurrent job queue with SKIP LOCKED",
+              lang: "sql",
+              added: true,
+              desc: "Multiple workers claim jobs without blocking each other or double-processing.",
+              code: `WITH next_job AS (
+  SELECT id
+  FROM jobs
+  WHERE status = 'pending' AND run_at <= NOW()
+  ORDER BY run_at, id
+  LIMIT 1
+  FOR UPDATE SKIP LOCKED
+)
+UPDATE jobs j
+SET status = 'running', locked_at = NOW()
+FROM next_job
+WHERE j.id = next_job.id
+RETURNING j.*;`,
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: "interview-patterns",
+      title: "Interview & Backend Patterns",
+      added: true,
+      intro: "High-frequency SQL interview patterns and scalable API query patterns.",
+      groups: [
+        {
+          title: "Ranking, Deduplication, Streaks & Pagination",
+          snippets: [
+            {
+              title: "Top N per group (interview classic)",
+              lang: "sql",
+              added: true,
+              desc: "Use DENSE_RANK() when ties share the same rank (e.g., top 3 salaries per dept), ROW_NUMBER() when you want strictly N rows.",
+              code: `WITH ranked AS (
+  SELECT department_id, name, salary,
+         DENSE_RANK() OVER (PARTITION BY department_id ORDER BY salary DESC) AS rnk
+  FROM employees
+)
+SELECT department_id, name, salary
+FROM ranked
+WHERE rnk <= 3;`,
+            },
+            {
+              title: "Deduplicate rows: keep latest per natural key",
+              lang: "sql",
+              added: true,
+              code: `-- Preview duplicates to remove
+WITH numbered AS (
+  SELECT id, email,
+         ROW_NUMBER() OVER (PARTITION BY email ORDER BY updated_at DESC, id DESC) AS rn
+  FROM users
+)
+DELETE FROM users
+WHERE id IN (SELECT id FROM numbered WHERE rn > 1);`,
+            },
+            {
+              title: "Gaps & Islands: find consecutive streaks",
+              lang: "sql",
+              added: true,
+              desc: "Subtracting a dense row number from a date (or integer) produces a constant group key for consecutive runs.",
+              code: `WITH distinct_days AS (
+  SELECT DISTINCT user_id, CAST(logged_at AS DATE) AS day
+  FROM logins
+),
+islands AS (
+  SELECT user_id, day,
+         day - (ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY day))::int AS grp
+  FROM distinct_days
+)
+SELECT user_id, MIN(day) AS streak_start, MAX(day) AS streak_end, COUNT(*) AS streak_days
+FROM islands
+GROUP BY user_id, grp
+HAVING COUNT(*) >= 3;`,
+              note: "In MySQL use DATE_SUB(day, INTERVAL ROW_NUMBER() OVER (...) DAY).",
+            },
+            {
+              title: "Keyset (cursor) pagination vs OFFSET",
+              lang: "sql",
+              added: true,
+              desc: "OFFSET N scans and discards N rows and skips/duplicates items when rows are inserted. Keyset pagination uses an index seek in O(log N) time.",
+              code: `-- Requires index: CREATE INDEX idx_orders_cursor ON orders (created_at DESC, id DESC);
+-- Page 1:
+SELECT id, created_at, total
+FROM orders
+ORDER BY created_at DESC, id DESC
+LIMIT 20;
+
+-- Next page using last row's (created_at, id) tuple:
+SELECT id, created_at, total
+FROM orders
+WHERE (created_at, id) < ($1, $2)
+ORDER BY created_at DESC, id DESC
+LIMIT 20;`,
+            },
+            {
+              title: "Median & percentiles (ordered-set aggregates)",
+              lang: "sql",
+              added: true,
+              code: `-- PostgreSQL / SQL Standard
+SELECT
+  PERCENTILE_CONT(0.50) WITHIN GROUP (ORDER BY latency_ms) AS p50,
+  PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY latency_ms) AS p95,
+  PERCENTILE_CONT(0.99) WITHIN GROUP (ORDER BY latency_ms) AS p99
+FROM request_logs;`,
+            },
+          ],
+        },
+      ],
+    },
   ],
 };

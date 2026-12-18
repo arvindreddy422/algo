@@ -11,8 +11,6 @@ export function Mermaid({ chart }: { chart: string }) {
 
   useEffect(() => {
     let cancelled = false;
-    setFailed(false);
-    setSvg(null);
 
     (async () => {
       const mermaid = (await import("mermaid")).default;
@@ -25,9 +23,15 @@ export function Mermaid({ chart }: { chart: string }) {
       });
       try {
         const { svg: next } = await mermaid.render(`goDiagram${reactId}`, chart.trim());
-        if (!cancelled) setSvg(next);
+        if (!cancelled) {
+          setFailed(false);
+          setSvg(next);
+        }
       } catch {
-        if (!cancelled) setFailed(true);
+        if (!cancelled) {
+          setSvg(null);
+          setFailed(true);
+        }
       }
     })();
 
@@ -45,11 +49,11 @@ export function Mermaid({ chart }: { chart: string }) {
   }
 
   return (
-    <div className="my-8 overflow-x-auto rounded-2xl border border-cyan-200 bg-cyan-50/60 px-4 py-6 dark:border-cyan-900 dark:bg-cyan-950/30">
+    <div className="my-5 overflow-x-auto rounded-xl border border-zinc-200/90 bg-white px-4 py-5 dark:border-zinc-800 dark:bg-zinc-900/50">
       {svg ? (
         <div className="flex justify-center [&_svg]:h-auto [&_svg]:max-w-full" dangerouslySetInnerHTML={{ __html: svg }} />
       ) : (
-        <div className="py-8 text-center text-sm text-cyan-800/70 dark:text-cyan-200/70">Drawing diagram…</div>
+        <div className="py-6 text-center text-sm text-zinc-500 dark:text-zinc-400">Drawing diagram…</div>
       )}
     </div>
   );

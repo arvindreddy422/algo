@@ -51,6 +51,53 @@ export default function InterviewHubPage() {
           );
         })}
       </ol>
+
+      <section aria-labelledby="study-tracks">
+        <h2 id="study-tracks" className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+          Study tracks
+        </h2>
+        <p className="mt-2 max-w-2xl text-[16px] leading-7 text-zinc-600 dark:text-zinc-300">
+          Taught concepts, separate from the question banks above.
+        </p>
+        <div className="mt-4 grid gap-4">
+          <Link
+            href="/interview/databases"
+            className="group flex items-start gap-4 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm transition-colors hover:border-violet-400 hover:bg-violet-50/60 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-violet-700 dark:hover:bg-violet-950/20"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block text-xl font-semibold text-zinc-950 dark:text-white">Database interviews</span>
+              <span className="mt-1 block text-[16px] leading-7 text-zinc-600 dark:text-zinc-300">
+                SDE-1 and SDE-2 backend databases. Each concept starts from a concrete failure and climbs to the approach you can defend.
+              </span>
+            </span>
+            <ArrowRight className="mt-1 hidden h-5 w-5 shrink-0 text-violet-700 transition-transform group-hover:translate-x-0.5 dark:text-violet-300 sm:block" />
+          </Link>
+          <Link
+            href="/internals"
+            className="group flex items-start gap-4 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm transition-colors hover:border-violet-400 hover:bg-violet-50/60 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-violet-700 dark:hover:bg-violet-950/20"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block text-xl font-semibold text-zinc-950 dark:text-white">Database internals</span>
+              <span className="mt-1 block text-[16px] leading-7 text-zinc-600 dark:text-zinc-300">
+                A separate book, one page at a time: storage, indexes, plans, locks, WAL, load, and the SDE-1 to SDE-3 questions.
+              </span>
+            </span>
+            <ArrowRight className="mt-1 hidden h-5 w-5 shrink-0 text-violet-700 transition-transform group-hover:translate-x-0.5 dark:text-violet-300 sm:block" />
+          </Link>
+          <Link
+            href="/lld"
+            className="group flex items-start gap-4 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm transition-colors hover:border-violet-400 hover:bg-violet-50/60 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-violet-700 dark:hover:bg-violet-950/20"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block text-xl font-semibold text-zinc-950 dark:text-white">Low-level design</span>
+              <span className="mt-1 block text-[16px] leading-7 text-zinc-600 dark:text-zinc-300">
+                A separate book in Python, one page at a time: objects, SOLID, patterns, then parking, seats, splitwise, a cache, and a ride.
+              </span>
+            </span>
+            <ArrowRight className="mt-1 hidden h-5 w-5 shrink-0 text-violet-700 transition-transform group-hover:translate-x-0.5 dark:text-violet-300 sm:block" />
+          </Link>
+        </div>
+      </section>
     </div>
   );
 }

@@ -214,12 +214,14 @@ export function CheatSheetView({
   placeholder = "Search commands, flags or tasks… (e.g. rebase -i, undo commit)",
   versions,
   versionLabel = "v",
+  singleColumn = false,
 }: {
   sections: RenderedSection[];
   accent: Accent;
   placeholder?: string;
   versions?: number[];
   versionLabel?: string;
+  singleColumn?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState<string>("all");
@@ -404,7 +406,7 @@ export function CheatSheetView({
                 ))}
               </h3>
               {group.snippets.length > 0 && (
-                <div className="grid gap-3 lg:grid-cols-2">
+                <div className={singleColumn ? "space-y-3" : "grid gap-3 lg:grid-cols-2"}>
                   {group.snippets.map((snippet) => (
                     <SnippetCard key={snippet.title + snippet.code} snippet={snippet} versionLabel={versionLabel} />
                   ))}

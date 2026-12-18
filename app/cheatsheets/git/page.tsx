@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CheatSheetPage } from "@/components/cheatsheet/CheatSheetPage";
+import { CommandSheet } from "@/components/cheatsheet/CommandSheet";
 import { gitSheet } from "@/lib/cheatsheets/git";
 
 export const metadata: Metadata = {
@@ -9,11 +9,9 @@ export const metadata: Metadata = {
 
 export default function GitCheatSheetPage() {
   return (
-    <CheatSheetPage
+    <CommandSheet
       sheet={gitSheet}
-      accent="orange"
-      eyebrow="Cheat sheet · Branching, rebasing & workflows"
-      placeholder="Search commands, flags or tasks… (e.g. rebase -i, undo commit, stash pop)"
+      tone="orange"
       related={{ href: "/cheatsheets/bash", label: "Bash cheat sheet" }}
     />
   );

@@ -74,6 +74,22 @@ Pass `r.Context()` into every call that does IO. When the client goes away, that
 
 `/healthz` means the process is up. `/readyz` means it should receive traffic: the database ping succeeded, the config loaded. A readiness failure takes the pod out of the Service. A liveness failure restarts it. Do not put a database ping on liveness, or a database blip restart-loops every pod.
 
+```go
+mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
+    w.WriteHeader(http.StatusOK)
+})
+
+mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
+    ctx, cancel := context.WithTimeout(r.Context(), time.Second)
+    defer cancel()
+    if err := db.PingContext(ctx); err != nil {
+        http.Error(w, "db unavailable", http.StatusServiceUnavailable)
+        return
+    }
+    w.WriteHeader(http.StatusOK)
+})
+```
+
 ## 4. The client
 
 `http.Get` uses `http.DefaultClient`, which has no timeout. Build one `http.Client`, set `Timeout`, and keep it. `Timeout` covers dial, TLS, redirects, and reading the body. `NewRequestWithContext` is how one call dies sooner, and how cancel reaches the transport.
