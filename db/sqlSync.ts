@@ -52,21 +52,23 @@ export async function syncSqlCatalog() {
     attempts: p.attempts,
   }));
 
-  await db
-    .insert(sqlProblems)
-    .values(sqlRows)
-    .onConflictDoUpdate({
-      target: sqlProblems.id,
-      set: {
-        title: sql`excluded.title`,
-        difficulty: sql`excluded.difficulty`,
-        topics: sql`excluded.topics`,
-        companyTags: sql`excluded.company_tags`,
-        url: sql`excluded.url`,
-        source: sql`excluded.source`,
-        prerequisiteTopics: sql`excluded.prerequisite_topics`,
-      },
-    });
+  for (let i = 0; i < sqlRows.length; i += 50) {
+    await db
+      .insert(sqlProblems)
+      .values(sqlRows.slice(i, i + 50))
+      .onConflictDoUpdate({
+        target: sqlProblems.id,
+        set: {
+          title: sql`excluded.title`,
+          difficulty: sql`excluded.difficulty`,
+          topics: sql`excluded.topics`,
+          companyTags: sql`excluded.company_tags`,
+          url: sql`excluded.url`,
+          source: sql`excluded.source`,
+          prerequisiteTopics: sql`excluded.prerequisite_topics`,
+        },
+      });
+  }
 
   const validProblemIds = SQL_PROBLEMS.map((p) => p.id);
   await db.delete(sqlProblems).where(notInArray(sqlProblems.id, validProblemIds));

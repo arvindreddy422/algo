@@ -27,6 +27,7 @@ import {
   Compass,
   Server,
   Swords,
+  Target,
 } from "lucide-react";
 import { PARTS as dbDesignParts } from "@/lib/db-design/outline";
 
@@ -54,6 +55,7 @@ export const navGroups: NavGroup[] = [
     items: [
       { name: "Dashboard", href: "/", icon: Home, isActive: (pathname) => pathname === "/" },
       { name: "Python DSA Arsenal", href: "/cheatsheets/python-dsa", icon: Swords },
+      { name: "AtCoder & Practice Hub", href: "/cheatsheets/atcoder", icon: Target },
       { name: "Bookmarks", href: "/bookmarks", icon: Bookmark },
       { name: "Review", href: "/review", icon: RotateCcw, badge: "dsa-review" },
       { name: "Completed", href: "/completed", icon: CheckCircle },

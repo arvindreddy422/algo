@@ -4,7 +4,7 @@ export const SQL_STAGES = [
   {
     id: "1. Basics & Filtering",
     short: "Basics & Filtering",
-    desc: "Execution order, SELECT, WHERE, 3-valued NULL logic (IS NULL / IS DISTINCT FROM), LIKE, sorting, and LIMIT.",
+    desc: "Execution order, SELECT, WHERE, 3-valued NULL logic (IS NULL / IS DISTINCT FROM), LIKE/ILIKE, sorting, and LIMIT.",
   },
   {
     id: "2. Aggregations & CASE",
@@ -14,7 +14,7 @@ export const SQL_STAGES = [
   {
     id: "3. Joins & Anti-Joins",
     short: "Joins & Anti-Joins",
-    desc: "INNER vs LEFT JOIN, finding missing rows (LEFT JOIN / NOT EXISTS), self-joins, and non-equi date range joins.",
+    desc: "INNER vs LEFT JOIN vs CROSS JOIN, finding missing rows (LEFT JOIN / NOT EXISTS), self-joins, and non-equi range joins.",
   },
   {
     id: "4. Subqueries, CTEs & Set Ops",
@@ -29,12 +29,12 @@ export const SQL_STAGES = [
   {
     id: "6. Retention, Funnels & Gaps-and-Islands",
     short: "Intense Analytics",
-    desc: "Day-N retention cohorts, conversion funnels, streak gaps-and-islands, clickstream sessionization, and generate_series.",
+    desc: "Day-N retention cohorts, conversion funnels, medians, streak gaps-and-islands, clickstream sessionization, and generate_series.",
   },
   {
     id: "7. PostgreSQL & Production SQL",
     short: "PostgreSQL & Production",
-    desc: "WITH RECURSIVE hierarchies, LATERAL Top-K, JSONB unnesting, ON CONFLICT upserts, SKIP LOCKED queues, and keyset pagination.",
+    desc: "WITH RECURSIVE hierarchies, LATERAL Top-K/UNPIVOT, JSONB, ON CONFLICT upserts, deadlock-safe locks, SKIP LOCKED queues, and keyset pagination.",
   },
 ] as const;
 
@@ -123,7 +123,7 @@ export type SqlCatalogEntry = {
 
 export const SQL_PROBLEMS: SqlCatalogEntry[] = [
   // =========================================================================
-  // STAGE 1: BASICS, FILTERING & NULLS (1 - 9)
+  // STAGE 1: BASICS, FILTERING & NULLS (1 - 16)
   // =========================================================================
   {
     id: 1,
@@ -238,12 +238,122 @@ export const SQL_PROBLEMS: SqlCatalogEntry[] = [
     status: "pending",
     attempts: 0,
   },
-
-  // =========================================================================
-  // STAGE 2: AGGREGATIONS, GROUP BY, HAVING & CASE (10 - 23)
-  // =========================================================================
   {
     id: 10,
+    stage: "1. Basics & Filtering",
+    title: "Weather Observation Station 5 (Shortest & Longest City)",
+    difficulty: "Easy",
+    topics: ["CHAR_LENGTH", "ORDER BY", "LIMIT"],
+    url: "https://www.hackerrank.com/challenges/weather-observation-station-5/problem",
+    source: "HackerRank",
+    prerequisiteTopics: ["1. Query Execution Order & NULLs"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 11,
+    stage: "1. Basics & Filtering",
+    title: "Weather Observation Station 6 (Regex Vowel Prefix)",
+    difficulty: "Easy",
+    topics: ["Regex", "LIKE"],
+    url: "https://www.hackerrank.com/challenges/weather-observation-station-6/problem",
+    source: "HackerRank",
+    prerequisiteTopics: ["1. Query Execution Order & NULLs"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 12,
+    stage: "1. Basics & Filtering",
+    title: "Higher Than 75 Marks (RIGHT Substring Sort)",
+    difficulty: "Easy",
+    topics: ["RIGHT", "ORDER BY"],
+    url: "https://www.hackerrank.com/challenges/more-than-75-marks/problem",
+    source: "HackerRank",
+    prerequisiteTopics: ["1. Query Execution Order & NULLs"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 13,
+    stage: "1. Basics & Filtering",
+    title: "Working With Dates (PostgreSQL Timestamps)",
+    difficulty: "Easy",
+    topics: ["Date/Time", "WHERE"],
+    url: "https://pgexercises.com/questions/basic/date.html",
+    source: "PGExercises",
+    prerequisiteTopics: ["1. Query Execution Order & NULLs"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 14,
+    stage: "1. Basics & Filtering",
+    title: "Combining Results With UNION",
+    difficulty: "Easy",
+    topics: ["UNION", "Set Ops"],
+    url: "https://pgexercises.com/questions/basic/union.html",
+    source: "PGExercises",
+    prerequisiteTopics: ["1. Query Execution Order & NULLs"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 15,
+    stage: "1. Basics & Filtering",
+    title: "NULL Ordering & Latest Row per Email With DISTINCT ON",
+    difficulty: "Easy",
+    topics: ["NULLS LAST", "DISTINCT ON", "PostgreSQL"],
+    url: "",
+    source: "Curated",
+    prerequisiteTopics: ["1. Query Execution Order & NULLs"],
+    status: "pending",
+    attempts: 0,
+    prompt:
+      "Given `user_profiles(id, email, last_login_at, plan)`, return the top 10 users sorted by most recent `last_login_at` (with NULLs pushed to the bottom via `NULLS LAST`), AND write a second query returning the single latest profile per `email` using PostgreSQL `DISTINCT ON (email)`.",
+    schemaSql: `CREATE TABLE user_profiles (
+  id BIGINT PRIMARY KEY,
+  email TEXT NOT NULL,
+  last_login_at TIMESTAMPTZ,
+  plan TEXT NOT NULL
+);`,
+    solutionSql: `-- 1. Sort with NULLs last:
+SELECT id, email, last_login_at, plan
+FROM user_profiles
+ORDER BY last_login_at DESC NULLS LAST, id DESC
+LIMIT 10;
+
+-- 2. Single latest row per email (ORDER BY must start with DISTINCT ON expression):
+SELECT DISTINCT ON (LOWER(email))
+  id, email, last_login_at, plan
+FROM user_profiles
+ORDER BY LOWER(email), last_login_at DESC NULLS LAST, id DESC;`,
+  },
+  {
+    id: 16,
+    stage: "1. Basics & Filtering",
+    title: "Safe Pattern Matching: LIKE vs ILIKE & Escaping Wildcards",
+    difficulty: "Easy",
+    topics: ["ILIKE", "ESCAPE", "Security"],
+    url: "",
+    source: "Curated",
+    prerequisiteTopics: ["1. Query Execution Order & NULLs"],
+    status: "pending",
+    attempts: 0,
+    prompt:
+      "A search endpoint passes `q = '100%_off'`. Explain why `WHERE title ILIKE '%' || q || '%'` matches unintended rows, and write the safe query that treats `%` and `_` literally using `ESCAPE '\\'`.",
+    schemaSql: `CREATE TABLE coupons (id BIGINT PRIMARY KEY, title TEXT NOT NULL);`,
+    solutionSql: `-- Escape backslash, %, and _ in app parameter before binding, then use ESCAPE '\\':
+SELECT id, title
+FROM coupons
+WHERE title ILIKE '%' || REPLACE(REPLACE(REPLACE($1, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%' ESCAPE '\\';`,
+  },
+
+  // =========================================================================
+  // STAGE 2: AGGREGATIONS, GROUP BY, HAVING & CASE (17 - 38)
+  // =========================================================================
+  {
+    id: 17,
     stage: "2. Aggregations & CASE",
     title: "Not Boring Movies",
     difficulty: "Easy",
@@ -255,7 +365,7 @@ export const SQL_PROBLEMS: SqlCatalogEntry[] = [
     attempts: 0,
   },
   {
-    id: 11,
+    id: 18,
     stage: "2. Aggregations & CASE",
     title: "Duplicate Emails",
     difficulty: "Easy",
@@ -267,7 +377,7 @@ export const SQL_PROBLEMS: SqlCatalogEntry[] = [
     attempts: 0,
   },
   {
-    id: 12,
+    id: 19,
     stage: "2. Aggregations & CASE",
     title: "Find Followers Count",
     difficulty: "Easy",
@@ -279,7 +389,7 @@ export const SQL_PROBLEMS: SqlCatalogEntry[] = [
     attempts: 0,
   },
   {
-    id: 13,
+    id: 20,
     stage: "2. Aggregations & CASE",
     title: "Classes With at Least 5 Students",
     difficulty: "Easy",
@@ -291,7 +401,7 @@ export const SQL_PROBLEMS: SqlCatalogEntry[] = [
     attempts: 0,
   },
   {
-    id: 14,
+    id: 21,
     stage: "2. Aggregations & CASE",
     title: "Number of Unique Subjects Taught by Each Teacher",
     difficulty: "Easy",
@@ -303,7 +413,7 @@ export const SQL_PROBLEMS: SqlCatalogEntry[] = [
     attempts: 0,
   },
   {
-    id: 15,
+    id: 22,
     stage: "2. Aggregations & CASE",
     title: "Find Total Time Spent by Each Employee",
     difficulty: "Easy",
@@ -315,7 +425,43 @@ export const SQL_PROBLEMS: SqlCatalogEntry[] = [
     attempts: 0,
   },
   {
-    id: 16,
+    id: 23,
+    stage: "2. Aggregations & CASE",
+    title: "The Number of Rich Customers",
+    difficulty: "Easy",
+    topics: ["COUNT DISTINCT", "WHERE"],
+    url: "https://leetcode.com/problems/the-number-of-rich-customers/",
+    source: "LeetCode",
+    prerequisiteTopics: ["2. Aggregations & Conditional Metrics"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 24,
+    stage: "2. Aggregations & CASE",
+    title: "Immediate Food Delivery I",
+    difficulty: "Easy",
+    topics: ["CASE", "AVG", "ROUND"],
+    url: "https://leetcode.com/problems/immediate-food-delivery-i/",
+    source: "LeetCode",
+    prerequisiteTopics: ["2. Aggregations & Conditional Metrics"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 25,
+    stage: "2. Aggregations & CASE",
+    title: "Project Employees II",
+    difficulty: "Easy",
+    topics: ["GROUP BY", "HAVING", "ALL / MAX"],
+    url: "https://leetcode.com/problems/project-employees-ii/",
+    source: "LeetCode",
+    prerequisiteTopics: ["2. Aggregations & Conditional Metrics"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 26,
     stage: "2. Aggregations & CASE",
     title: "Teams Power Users",
     difficulty: "Easy",
@@ -328,7 +474,7 @@ export const SQL_PROBLEMS: SqlCatalogEntry[] = [
     attempts: 0,
   },
   {
-    id: 17,
+    id: 27,
     stage: "2. Aggregations & CASE",
     title: "Average Review Ratings",
     difficulty: "Easy",
@@ -341,7 +487,7 @@ export const SQL_PROBLEMS: SqlCatalogEntry[] = [
     attempts: 0,
   },
   {
-    id: 18,
+    id: 28,
     stage: "2. Aggregations & CASE",
     title: "Laptop vs. Mobile Viewership",
     difficulty: "Easy",
@@ -354,7 +500,7 @@ export const SQL_PROBLEMS: SqlCatalogEntry[] = [
     attempts: 0,
   },
   {
-    id: 19,
+    id: 29,
     stage: "2. Aggregations & CASE",
     title: "Histogram of Tweets (Double GROUP BY)",
     difficulty: "Easy",
@@ -367,7 +513,46 @@ export const SQL_PROBLEMS: SqlCatalogEntry[] = [
     attempts: 0,
   },
   {
-    id: 20,
+    id: 30,
+    stage: "2. Aggregations & CASE",
+    title: "Duplicate Job Listings",
+    difficulty: "Easy",
+    topics: ["GROUP BY", "HAVING"],
+    companyTags: ["LinkedIn"],
+    url: "https://datalemur.com/questions/duplicate-job-listings",
+    source: "DataLemur",
+    prerequisiteTopics: ["2. Aggregations & Conditional Metrics"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 31,
+    stage: "2. Aggregations & CASE",
+    title: "User Activity for the Past 30 Days I",
+    difficulty: "Easy",
+    topics: ["Date/Time", "COUNT DISTINCT", "GROUP BY"],
+    url: "https://leetcode.com/problems/user-activity-for-the-past-30-days-i/",
+    source: "LeetCode",
+    prerequisiteTopics: ["2. Aggregations & Conditional Metrics"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 32,
+    stage: "2. Aggregations & CASE",
+    title: "Group Sold Products By The Date (STRING_AGG)",
+    difficulty: "Easy",
+    topics: ["STRING_AGG", "DISTINCT", "GROUP BY"],
+    url: "https://leetcode.com/problems/group-sold-products-by-the-date/",
+    source: "LeetCode",
+    prerequisiteTopics: ["2. Aggregations & Conditional Metrics"],
+    status: "pending",
+    attempts: 0,
+    prompt:
+      "In PostgreSQL use `STRING_AGG(DISTINCT product, ',' ORDER BY product)` to produce sorted comma-separated strings per group.",
+  },
+  {
+    id: 33,
     stage: "2. Aggregations & CASE",
     title: "Percentage of Users Attended a Contest",
     difficulty: "Easy",
@@ -379,7 +564,33 @@ export const SQL_PROBLEMS: SqlCatalogEntry[] = [
     attempts: 0,
   },
   {
-    id: 21,
+    id: 34,
+    stage: "2. Aggregations & CASE",
+    title: "Sending vs. Opening Snaps (Conditional Ratio)",
+    difficulty: "Medium",
+    topics: ["CASE", "FILTER", "ROUND"],
+    companyTags: ["Snapchat"],
+    url: "https://datalemur.com/questions/time-spent-snaps",
+    source: "DataLemur",
+    prerequisiteTopics: ["2. Aggregations & Conditional Metrics"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 35,
+    stage: "2. Aggregations & CASE",
+    title: "Supercloud Customer (Relational Division)",
+    difficulty: "Medium",
+    topics: ["COUNT DISTINCT", "HAVING"],
+    companyTags: ["Microsoft"],
+    url: "https://datalemur.com/questions/supercloud-customer",
+    source: "DataLemur",
+    prerequisiteTopics: ["2. Aggregations & Conditional Metrics"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 36,
     stage: "2. Aggregations & CASE",
     title: "Count Salary Categories (Zero-Row Bucket Trap)",
     difficulty: "Medium",
@@ -393,7 +604,7 @@ export const SQL_PROBLEMS: SqlCatalogEntry[] = [
       "GROUP BY alone drops categories with 0 accounts (`Average Salary`). Force all 3 categories to appear using `UNION ALL` or a static category CTE LEFT JOIN.",
   },
   {
-    id: 22,
+    id: 37,
     stage: "2. Aggregations & CASE",
     title: "Customers Who Bought All Products",
     difficulty: "Medium",
@@ -405,7 +616,7 @@ export const SQL_PROBLEMS: SqlCatalogEntry[] = [
     attempts: 0,
   },
   {
-    id: 23,
+    id: 38,
     stage: "2. Aggregations & CASE",
     title: "Monthly Revenue Breakdown with FILTER (WHERE ...)",
     difficulty: "Medium",
@@ -441,10 +652,10 @@ ORDER BY 1;`,
   },
 
   // =========================================================================
-  // STAGE 3: JOINS, SELF-JOINS & ANTI-JOINS (24 - 39)
+  // STAGE 3: JOINS, SELF-JOINS & ANTI-JOINS (39 - 59)
   // =========================================================================
   {
-    id: 24,
+    id: 39,
     stage: "3. Joins & Anti-Joins",
     title: "Replace Employee ID With The Unique Identifier",
     difficulty: "Easy",
@@ -456,7 +667,7 @@ ORDER BY 1;`,
     attempts: 0,
   },
   {
-    id: 25,
+    id: 40,
     stage: "3. Joins & Anti-Joins",
     title: "Page With No Likes",
     difficulty: "Easy",
@@ -469,7 +680,7 @@ ORDER BY 1;`,
     attempts: 0,
   },
   {
-    id: 26,
+    id: 41,
     stage: "3. Joins & Anti-Joins",
     title: "Customer Who Visited but Did Not Make Any Transactions",
     difficulty: "Easy",
@@ -481,7 +692,7 @@ ORDER BY 1;`,
     attempts: 0,
   },
   {
-    id: 27,
+    id: 42,
     stage: "3. Joins & Anti-Joins",
     title: "Employee Bonus (LEFT JOIN + NULL Filter)",
     difficulty: "Easy",
@@ -493,7 +704,7 @@ ORDER BY 1;`,
     attempts: 0,
   },
   {
-    id: 28,
+    id: 43,
     stage: "3. Joins & Anti-Joins",
     title: "Product Sales Analysis I & II",
     difficulty: "Easy",
@@ -505,7 +716,31 @@ ORDER BY 1;`,
     attempts: 0,
   },
   {
-    id: 29,
+    id: 44,
+    stage: "3. Joins & Anti-Joins",
+    title: "Project Employees I",
+    difficulty: "Easy",
+    topics: ["INNER JOIN", "AVG", "ROUND"],
+    url: "https://leetcode.com/problems/project-employees-i/",
+    source: "LeetCode",
+    prerequisiteTopics: ["3. Joins, Self-Joins & Anti-Joins"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 45,
+    stage: "3. Joins & Anti-Joins",
+    title: "The Number of Employees Which Report to Each Employee",
+    difficulty: "Easy",
+    topics: ["Self Join", "GROUP BY"],
+    url: "https://leetcode.com/problems/the-number-of-employees-which-report-to-each-employee/",
+    source: "LeetCode",
+    prerequisiteTopics: ["3. Joins, Self-Joins & Anti-Joins"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 46,
     stage: "3. Joins & Anti-Joins",
     title: "Employees Earning More Than Their Managers",
     difficulty: "Easy",
@@ -517,7 +752,7 @@ ORDER BY 1;`,
     attempts: 0,
   },
   {
-    id: 30,
+    id: 47,
     stage: "3. Joins & Anti-Joins",
     title: "Well Paid Employees",
     difficulty: "Easy",
@@ -529,7 +764,7 @@ ORDER BY 1;`,
     attempts: 0,
   },
   {
-    id: 31,
+    id: 48,
     stage: "3. Joins & Anti-Joins",
     title: "Rising Temperature",
     difficulty: "Easy",
@@ -541,7 +776,7 @@ ORDER BY 1;`,
     attempts: 0,
   },
   {
-    id: 32,
+    id: 49,
     stage: "3. Joins & Anti-Joins",
     title: "Average Time of Process per Machine",
     difficulty: "Easy",
@@ -553,7 +788,7 @@ ORDER BY 1;`,
     attempts: 0,
   },
   {
-    id: 33,
+    id: 50,
     stage: "3. Joins & Anti-Joins",
     title: "Average Selling Price (Non-Equi Date Range Join)",
     difficulty: "Easy",
@@ -567,7 +802,7 @@ ORDER BY 1;`,
       "Key edge case: a product in `Prices` might have zero rows in `UnitsSold`—use `LEFT JOIN` + `COALESCE(..., 0)` so average_price defaults to `0.00` instead of vanishing.",
   },
   {
-    id: 34,
+    id: 51,
     stage: "3. Joins & Anti-Joins",
     title: "Sales Person",
     difficulty: "Easy",
@@ -579,7 +814,45 @@ ORDER BY 1;`,
     attempts: 0,
   },
   {
-    id: 35,
+    id: 52,
+    stage: "3. Joins & Anti-Joins",
+    title: "Sales Analysis III (Sold Exclusively in Q1)",
+    difficulty: "Easy",
+    topics: ["JOIN", "HAVING", "Date Bounds"],
+    url: "https://leetcode.com/problems/sales-analysis-iii/",
+    source: "LeetCode",
+    prerequisiteTopics: ["3. Joins, Self-Joins & Anti-Joins"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 53,
+    stage: "3. Joins & Anti-Joins",
+    title: "List the Products Ordered in a Period",
+    difficulty: "Easy",
+    topics: ["JOIN", "HAVING", "Date Range"],
+    url: "https://leetcode.com/problems/list-the-products-ordered-in-a-period/",
+    source: "LeetCode",
+    prerequisiteTopics: ["3. Joins, Self-Joins & Anti-Joins"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 54,
+    stage: "3. Joins & Anti-Joins",
+    title: "Students and Examinations (CROSS JOIN + LEFT JOIN)",
+    difficulty: "Easy",
+    topics: ["CROSS JOIN", "LEFT JOIN", "COUNT"],
+    url: "https://leetcode.com/problems/students-and-examinations/",
+    source: "LeetCode",
+    prerequisiteTopics: ["3. Joins, Self-Joins & Anti-Joins"],
+    status: "pending",
+    attempts: 0,
+    prompt:
+      "Generate every `(student, subject)` pair via `CROSS JOIN`, then `LEFT JOIN Examinations` so unattempted exams still appear with `0`.",
+  },
+  {
+    id: 55,
     stage: "3. Joins & Anti-Joins",
     title: "Managers with at Least 5 Direct Reports",
     difficulty: "Medium",
@@ -591,7 +864,7 @@ ORDER BY 1;`,
     attempts: 0,
   },
   {
-    id: 36,
+    id: 56,
     stage: "3. Joins & Anti-Joins",
     title: "Confirmation Rate",
     difficulty: "Medium",
@@ -604,7 +877,7 @@ ORDER BY 1;`,
     attempts: 0,
   },
   {
-    id: 37,
+    id: 57,
     stage: "3. Joins & Anti-Joins",
     title: "Signup Activation Rate",
     difficulty: "Medium",
@@ -617,7 +890,7 @@ ORDER BY 1;`,
     attempts: 0,
   },
   {
-    id: 38,
+    id: 58,
     stage: "3. Joins & Anti-Joins",
     title: "The Report (Non-Equi Grade Band Join)",
     difficulty: "Medium",
@@ -629,7 +902,7 @@ ORDER BY 1;`,
     attempts: 0,
   },
   {
-    id: 39,
+    id: 59,
     stage: "3. Joins & Anti-Joins",
     title: "Detect Orphan Foreign Keys Safely (NOT IN NULL Trap)",
     difficulty: "Medium",
@@ -661,10 +934,10 @@ WHERE o.id IS NULL;`,
   },
 
   // =========================================================================
-  // STAGE 4: SUBQUERIES, CTEs & SET OPERATIONS (40 - 50)
+  // STAGE 4: SUBQUERIES, CTEs & SET OPERATIONS (60 - 78)
   // =========================================================================
   {
-    id: 40,
+    id: 60,
     stage: "4. Subqueries, CTEs & Set Ops",
     title: "Employees Whose Manager Left the Company",
     difficulty: "Easy",
@@ -676,7 +949,43 @@ WHERE o.id IS NULL;`,
     attempts: 0,
   },
   {
-    id: 41,
+    id: 61,
+    stage: "4. Subqueries, CTEs & Set Ops",
+    title: "Biggest Single Number (Scalar NULL Handling)",
+    difficulty: "Easy",
+    topics: ["HAVING", "MAX", "Subquery"],
+    url: "https://leetcode.com/problems/biggest-single-number/",
+    source: "LeetCode",
+    prerequisiteTopics: ["4. Subqueries & CTEs (WITH)"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 62,
+    stage: "4. Subqueries, CTEs & Set Ops",
+    title: "Count Student Number in Departments",
+    difficulty: "Medium",
+    topics: ["LEFT JOIN", "GROUP BY"],
+    url: "https://leetcode.com/problems/count-student-number-in-departments/",
+    source: "LeetCode",
+    prerequisiteTopics: ["4. Subqueries & CTEs (WITH)"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 63,
+    stage: "4. Subqueries, CTEs & Set Ops",
+    title: "Find the Team Size",
+    difficulty: "Easy",
+    topics: ["CTE", "COUNT OVER"],
+    url: "https://leetcode.com/problems/find-the-team-size/",
+    source: "LeetCode",
+    prerequisiteTopics: ["4. Subqueries & CTEs (WITH)"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 64,
     stage: "4. Subqueries, CTEs & Set Ops",
     title: "List Total Hours Booked & Filter With Subquery / HAVING",
     difficulty: "Easy",
@@ -688,7 +997,7 @@ WHERE o.id IS NULL;`,
     attempts: 0,
   },
   {
-    id: 42,
+    id: 65,
     stage: "4. Subqueries, CTEs & Set Ops",
     title: "Second Highest Salary (Scalar NULL Edge Case)",
     difficulty: "Medium",
@@ -703,7 +1012,7 @@ WHERE o.id IS NULL;`,
       "Must return a single row containing `NULL` (not 0 rows!) when there are fewer than 2 distinct salaries.",
   },
   {
-    id: 43,
+    id: 66,
     stage: "4. Subqueries, CTEs & Set Ops",
     title: "Department Highest Salary",
     difficulty: "Medium",
@@ -715,7 +1024,7 @@ WHERE o.id IS NULL;`,
     attempts: 0,
   },
   {
-    id: 44,
+    id: 67,
     stage: "4. Subqueries, CTEs & Set Ops",
     title: "Exchange Seats",
     difficulty: "Medium",
@@ -727,7 +1036,7 @@ WHERE o.id IS NULL;`,
     attempts: 0,
   },
   {
-    id: 45,
+    id: 68,
     stage: "4. Subqueries, CTEs & Set Ops",
     title: "Friend Requests II: Who Has the Most Friends",
     difficulty: "Medium",
@@ -739,7 +1048,7 @@ WHERE o.id IS NULL;`,
     attempts: 0,
   },
   {
-    id: 46,
+    id: 69,
     stage: "4. Subqueries, CTEs & Set Ops",
     title: "Number of Calls Between Two Persons (Undirected Canonical Pair)",
     difficulty: "Medium",
@@ -753,7 +1062,31 @@ WHERE o.id IS NULL;`,
       "Use `LEAST(from_id, to_id)` and `GREATEST(from_id, to_id)` to normalize `(A, B)` and `(B, A)` into a single unordered pair.",
   },
   {
-    id: 47,
+    id: 70,
+    stage: "4. Subqueries, CTEs & Set Ops",
+    title: "Monthly Transactions I",
+    difficulty: "Medium",
+    topics: ["DATE_TRUNC", "Conditional SUM", "GROUP BY"],
+    url: "https://leetcode.com/problems/monthly-transactions-i/",
+    source: "LeetCode",
+    prerequisiteTopics: ["4. Subqueries & CTEs (WITH)"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 71,
+    stage: "4. Subqueries, CTEs & Set Ops",
+    title: "Customers Who Bought Products A and B but Not C",
+    difficulty: "Medium",
+    topics: ["HAVING", "Set Inclusion / Exclusion"],
+    url: "https://leetcode.com/problems/customers-who-bought-products-a-and-b-but-not-c/",
+    source: "LeetCode",
+    prerequisiteTopics: ["4. Subqueries & CTEs (WITH)"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 72,
     stage: "4. Subqueries, CTEs & Set Ops",
     title: "Movie Rating",
     difficulty: "Medium",
@@ -765,7 +1098,7 @@ WHERE o.id IS NULL;`,
     attempts: 0,
   },
   {
-    id: 48,
+    id: 73,
     stage: "4. Subqueries, CTEs & Set Ops",
     title: "Immediate Food Delivery II (First Order Cohort)",
     difficulty: "Medium",
@@ -777,7 +1110,7 @@ WHERE o.id IS NULL;`,
     attempts: 0,
   },
   {
-    id: 49,
+    id: 74,
     stage: "4. Subqueries, CTEs & Set Ops",
     title: "Top Competitors (Multi-Table Join & Exact Match Filter)",
     difficulty: "Medium",
@@ -789,7 +1122,43 @@ WHERE o.id IS NULL;`,
     attempts: 0,
   },
   {
-    id: 50,
+    id: 75,
+    stage: "4. Subqueries, CTEs & Set Ops",
+    title: "Challenges (Exclude Duplicate Middle Ranks)",
+    difficulty: "Medium",
+    topics: ["CTE", "HAVING", "OR"],
+    url: "https://www.hackerrank.com/challenges/challenges/problem",
+    source: "HackerRank",
+    prerequisiteTopics: ["4. Subqueries & CTEs (WITH)"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 76,
+    stage: "4. Subqueries, CTEs & Set Ops",
+    title: "Ollivander's Inventory (Minimum Cost per Power & Age)",
+    difficulty: "Medium",
+    topics: ["Correlated Subquery", "Window", "JOIN"],
+    url: "https://www.hackerrank.com/challenges/harry-potter-and-wands/problem",
+    source: "HackerRank",
+    prerequisiteTopics: ["4. Subqueries & CTEs (WITH)"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 77,
+    stage: "4. Subqueries, CTEs & Set Ops",
+    title: "Symmetric Pairs (Self-Join & Equal-Pair Count Edge Case)",
+    difficulty: "Medium",
+    topics: ["Self Join", "GROUP BY", "HAVING"],
+    url: "https://www.hackerrank.com/challenges/symmetric-pairs/problem",
+    source: "HackerRank",
+    prerequisiteTopics: ["4. Subqueries & CTEs (WITH)"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 78,
     stage: "4. Subqueries, CTEs & Set Ops",
     title: "Investments in 2016",
     difficulty: "Medium",
@@ -802,10 +1171,10 @@ WHERE o.id IS NULL;`,
   },
 
   // =========================================================================
-  // STAGE 5: WINDOW FUNCTIONS & FRAMES (51 - 65)
+  // STAGE 5: WINDOW FUNCTIONS & FRAMES (79 - 103)
   // =========================================================================
   {
-    id: 51,
+    id: 79,
     stage: "5. Window Functions & Frames",
     title: "Game Play Analysis I (First Login per Player)",
     difficulty: "Easy",
@@ -817,7 +1186,31 @@ WHERE o.id IS NULL;`,
     attempts: 0,
   },
   {
-    id: 52,
+    id: 80,
+    stage: "5. Window Functions & Frames",
+    title: "Nth Highest Salary (Function & DENSE_RANK)",
+    difficulty: "Medium",
+    topics: ["DENSE_RANK", "LIMIT / OFFSET"],
+    url: "https://leetcode.com/problems/nth-highest-salary/",
+    source: "LeetCode",
+    prerequisiteTopics: ["5. Window Functions & Frames"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 81,
+    stage: "5. Window Functions & Frames",
+    title: "Rank Scores (DENSE_RANK)",
+    difficulty: "Medium",
+    topics: ["DENSE_RANK", "Window"],
+    url: "https://leetcode.com/problems/rank-scores/",
+    source: "LeetCode",
+    prerequisiteTopics: ["5. Window Functions & Frames"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 82,
     stage: "5. Window Functions & Frames",
     title: "Product Sales Analysis III (First Year Sold)",
     difficulty: "Medium",
@@ -829,7 +1222,43 @@ WHERE o.id IS NULL;`,
     attempts: 0,
   },
   {
-    id: 53,
+    id: 83,
+    stage: "5. Window Functions & Frames",
+    title: "Project Employees III (Most Experienced per Project)",
+    difficulty: "Medium",
+    topics: ["RANK", "PARTITION BY", "JOIN"],
+    url: "https://leetcode.com/problems/project-employees-iii/",
+    source: "LeetCode",
+    prerequisiteTopics: ["5. Window Functions & Frames"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 84,
+    stage: "5. Window Functions & Frames",
+    title: "Primary Department for Each Employee",
+    difficulty: "Easy",
+    topics: ["COUNT OVER", "PARTITION BY"],
+    url: "https://leetcode.com/problems/primary-department-for-each-employee/",
+    source: "LeetCode",
+    prerequisiteTopics: ["5. Window Functions & Frames"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 85,
+    stage: "5. Window Functions & Frames",
+    title: "Bank Account Summary II",
+    difficulty: "Easy",
+    topics: ["SUM", "GROUP BY", "HAVING"],
+    url: "https://leetcode.com/problems/bank-account-summary-ii/",
+    source: "LeetCode",
+    prerequisiteTopics: ["5. Window Functions & Frames"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 86,
     stage: "5. Window Functions & Frames",
     title: "User's Third Transaction",
     difficulty: "Medium",
@@ -842,7 +1271,7 @@ WHERE o.id IS NULL;`,
     attempts: 0,
   },
   {
-    id: 54,
+    id: 87,
     stage: "5. Window Functions & Frames",
     title: "Highest-Grossing Items (Top 2 per Category)",
     difficulty: "Medium",
@@ -855,7 +1284,7 @@ WHERE o.id IS NULL;`,
     attempts: 0,
   },
   {
-    id: 55,
+    id: 88,
     stage: "5. Window Functions & Frames",
     title: "Top Three Salaries (Department Ties)",
     difficulty: "Medium",
@@ -868,7 +1297,46 @@ WHERE o.id IS NULL;`,
     attempts: 0,
   },
   {
-    id: 56,
+    id: 89,
+    stage: "5. Window Functions & Frames",
+    title: "Card Launch Success (First Month Issued)",
+    difficulty: "Medium",
+    topics: ["ROW_NUMBER", "FIRST_VALUE", "PARTITION BY"],
+    companyTags: ["JPMorgan"],
+    url: "https://datalemur.com/questions/card-launch-success",
+    source: "DataLemur",
+    prerequisiteTopics: ["5. Window Functions & Frames"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 90,
+    stage: "5. Window Functions & Frames",
+    title: "Odd and Even Measurements",
+    difficulty: "Medium",
+    topics: ["ROW_NUMBER", "Modulo", "FILTER"],
+    companyTags: ["Google"],
+    url: "https://datalemur.com/questions/odd-even-measurements",
+    source: "DataLemur",
+    prerequisiteTopics: ["5. Window Functions & Frames"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 91,
+    stage: "5. Window Functions & Frames",
+    title: "International Call Percentage",
+    difficulty: "Medium",
+    topics: ["Multi-Join", "Conditional Ratio"],
+    companyTags: ["Verizon"],
+    url: "https://datalemur.com/questions/international-call-percentage",
+    source: "DataLemur",
+    prerequisiteTopics: ["5. Window Functions & Frames"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 92,
     stage: "5. Window Functions & Frames",
     title: "Consecutive Numbers",
     difficulty: "Medium",
@@ -880,7 +1348,7 @@ WHERE o.id IS NULL;`,
     attempts: 0,
   },
   {
-    id: 57,
+    id: 93,
     stage: "5. Window Functions & Frames",
     title: "Consecutive Available Seats",
     difficulty: "Medium",
@@ -892,7 +1360,7 @@ WHERE o.id IS NULL;`,
     attempts: 0,
   },
   {
-    id: 58,
+    id: 94,
     stage: "5. Window Functions & Frames",
     title: "Game Play Analysis III (Running Total per Player)",
     difficulty: "Medium",
@@ -904,7 +1372,7 @@ WHERE o.id IS NULL;`,
     attempts: 0,
   },
   {
-    id: 59,
+    id: 95,
     stage: "5. Window Functions & Frames",
     title: "Last Person to Fit in the Bus (Cumulative Weight Cutoff)",
     difficulty: "Medium",
@@ -916,7 +1384,7 @@ WHERE o.id IS NULL;`,
     attempts: 0,
   },
   {
-    id: 60,
+    id: 96,
     stage: "5. Window Functions & Frames",
     title: "Product Price at a Given Date (Latest Snapshot Before Date)",
     difficulty: "Medium",
@@ -928,7 +1396,7 @@ WHERE o.id IS NULL;`,
     attempts: 0,
   },
   {
-    id: 61,
+    id: 97,
     stage: "5. Window Functions & Frames",
     title: "Tweets' Rolling Averages (3-Day Sliding Frame)",
     difficulty: "Medium",
@@ -941,7 +1409,7 @@ WHERE o.id IS NULL;`,
     attempts: 0,
   },
   {
-    id: 62,
+    id: 98,
     stage: "5. Window Functions & Frames",
     title: "Restaurant Growth (7-Day Moving Window)",
     difficulty: "Medium",
@@ -953,7 +1421,7 @@ WHERE o.id IS NULL;`,
     attempts: 0,
   },
   {
-    id: 63,
+    id: 99,
     stage: "5. Window Functions & Frames",
     title: "Activity Rank",
     difficulty: "Medium",
@@ -966,7 +1434,7 @@ WHERE o.id IS NULL;`,
     attempts: 0,
   },
   {
-    id: 64,
+    id: 100,
     stage: "5. Window Functions & Frames",
     title: "Placements (Compare Friend vs Self Offer)",
     difficulty: "Medium",
@@ -978,7 +1446,7 @@ WHERE o.id IS NULL;`,
     attempts: 0,
   },
   {
-    id: 65,
+    id: 101,
     stage: "5. Window Functions & Frames",
     title: "Department Top Three Salaries",
     difficulty: "Hard",
@@ -990,12 +1458,66 @@ WHERE o.id IS NULL;`,
     status: "pending",
     attempts: 0,
   },
+  {
+    id: 102,
+    stage: "5. Window Functions & Frames",
+    title: "LAST_VALUE Frame Trap (ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)",
+    difficulty: "Medium",
+    topics: ["LAST_VALUE", "Window Frame", "PostgreSQL"],
+    url: "",
+    source: "Curated",
+    prerequisiteTopics: ["5. Window Functions & Frames"],
+    status: "pending",
+    attempts: 0,
+    prompt:
+      "Given `stock_ticks(symbol, traded_at, price)`, return each tick alongside the day's **opening price** and **closing price** for that symbol. Explain why `LAST_VALUE(price) OVER (PARTITION BY symbol ORDER BY traded_at)` returns the *current row's* price instead of the closing price!",
+    schemaSql: `CREATE TABLE stock_ticks (symbol TEXT NOT NULL, traded_at TIMESTAMPTZ NOT NULL, price NUMERIC NOT NULL);`,
+    solutionSql: `-- Default window frame with ORDER BY is RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW!
+-- You MUST extend the upper bound to UNBOUNDED FOLLOWING for LAST_VALUE:
+SELECT
+  symbol,
+  traded_at,
+  price,
+  FIRST_VALUE(price) OVER w AS open_price,
+  LAST_VALUE(price)  OVER w AS close_price
+FROM stock_ticks
+WINDOW w AS (
+  PARTITION BY symbol, traded_at::date
+  ORDER BY traded_at
+  ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
+);`,
+  },
+  {
+    id: 103,
+    stage: "5. Window Functions & Frames",
+    title: "ROW_NUMBER vs RANK vs DENSE_RANK vs DISTINCT ON Tie-Breaking",
+    difficulty: "Medium",
+    topics: ["ROW_NUMBER", "RANK", "DENSE_RANK", "DISTINCT ON"],
+    url: "",
+    source: "Curated",
+    prerequisiteTopics: ["5. Window Functions & Frames"],
+    status: "pending",
+    attempts: 0,
+    prompt:
+      "Given `scores(player_id, team, score, achieved_at)` with ties `100, 100, 90`, show the rank differences across `ROW_NUMBER`, `RANK`, `DENSE_RANK`, and return the single top scorer per `team` breaking ties by earliest `achieved_at`.",
+    schemaSql: `CREATE TABLE scores (player_id INT, team TEXT, score INT, achieved_at TIMESTAMPTZ);`,
+    solutionSql: `-- 100, 100, 90 -> ROW_NUMBER: 1,2,3 | RANK: 1,1,3 | DENSE_RANK: 1,1,2
+WITH ranked AS (
+  SELECT
+    *,
+    ROW_NUMBER() OVER (PARTITION BY team ORDER BY score DESC, achieved_at ASC, player_id ASC) AS rn
+  FROM scores
+)
+SELECT team, player_id, score, achieved_at
+FROM ranked
+WHERE rn = 1;`,
+  },
 
   // =========================================================================
-  // STAGE 6: INTENSE ANALYTICS — COHORTS, FUNNELS, GAPS & ISLANDS (66 - 77)
+  // STAGE 6: INTENSE ANALYTICS — COHORTS, FUNNELS, GAPS & ISLANDS (104 - 126)
   // =========================================================================
   {
-    id: 66,
+    id: 104,
     stage: "6. Retention, Funnels & Gaps-and-Islands",
     title: "Y-on-Y Growth Rate (LAG by Product & Year)",
     difficulty: "Hard",
@@ -1007,7 +1529,7 @@ WHERE o.id IS NULL;`,
     attempts: 0,
   },
   {
-    id: 67,
+    id: 105,
     stage: "6. Retention, Funnels & Gaps-and-Islands",
     title: "Game Play Analysis IV (Day-1 Login Retention)",
     difficulty: "Hard",
@@ -1019,7 +1541,7 @@ WHERE o.id IS NULL;`,
     attempts: 0,
   },
   {
-    id: 68,
+    id: 106,
     stage: "6. Retention, Funnels & Gaps-and-Islands",
     title: "Active User Retention (Month-over-Month)",
     difficulty: "Hard",
@@ -1032,7 +1554,7 @@ WHERE o.id IS NULL;`,
     attempts: 0,
   },
   {
-    id: 69,
+    id: 107,
     stage: "6. Retention, Funnels & Gaps-and-Islands",
     title: "Repeated Payments Within 10 Minutes",
     difficulty: "Hard",
@@ -1045,7 +1567,46 @@ WHERE o.id IS NULL;`,
     attempts: 0,
   },
   {
-    id: 70,
+    id: 108,
+    stage: "6. Retention, Funnels & Gaps-and-Islands",
+    title: "3-Topping Pizzas (Non-Repeating Combinations)",
+    difficulty: "Hard",
+    topics: ["Self Join", "Combinations", "CONCAT"],
+    companyTags: ["McKinsey"],
+    url: "https://datalemur.com/questions/pizzas-topping-cost",
+    source: "DataLemur",
+    prerequisiteTopics: ["6. Gaps-and-Islands & Retention Patterns"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 109,
+    stage: "6. Retention, Funnels & Gaps-and-Islands",
+    title: "Maximize Prime Item Inventory",
+    difficulty: "Hard",
+    topics: ["CTE", "Floor Division", "Modulo"],
+    companyTags: ["Amazon"],
+    url: "https://datalemur.com/questions/prime-warehouse-storage",
+    source: "DataLemur",
+    prerequisiteTopics: ["6. Gaps-and-Islands & Retention Patterns"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 110,
+    stage: "6. Retention, Funnels & Gaps-and-Islands",
+    title: "Server Utilization Time (Start / Stop Event Pairing)",
+    difficulty: "Hard",
+    topics: ["LEAD", "Intervals", "Duration"],
+    companyTags: ["AWS"],
+    url: "https://datalemur.com/questions/total-utilization-time",
+    source: "DataLemur",
+    prerequisiteTopics: ["6. Gaps-and-Islands & Retention Patterns"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 111,
     stage: "6. Retention, Funnels & Gaps-and-Islands",
     title: "New And Existing Users Share Per Month",
     difficulty: "Hard",
@@ -1058,7 +1619,7 @@ WHERE o.id IS NULL;`,
     attempts: 0,
   },
   {
-    id: 71,
+    id: 112,
     stage: "6. Retention, Funnels & Gaps-and-Islands",
     title: "Rank Variance Per Country",
     difficulty: "Hard",
@@ -1071,7 +1632,7 @@ WHERE o.id IS NULL;`,
     attempts: 0,
   },
   {
-    id: 72,
+    id: 113,
     stage: "6. Retention, Funnels & Gaps-and-Islands",
     title: "Trips and Users (Multi-Role Exclusion Cancellation Rate)",
     difficulty: "Hard",
@@ -1083,7 +1644,43 @@ WHERE o.id IS NULL;`,
     attempts: 0,
   },
   {
-    id: 73,
+    id: 114,
+    stage: "6. Retention, Funnels & Gaps-and-Islands",
+    title: "Human Traffic of Stadium (3+ Consecutive High-Attendance Days)",
+    difficulty: "Hard",
+    topics: ["Gaps & Islands", "ROW_NUMBER"],
+    url: "https://leetcode.com/problems/human-traffic-of-stadium/",
+    source: "LeetCode",
+    prerequisiteTopics: ["6. Gaps-and-Islands & Retention Patterns"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 115,
+    stage: "6. Retention, Funnels & Gaps-and-Islands",
+    title: "Median Employee Salary (Exact Median Without PERCENTILE_CONT)",
+    difficulty: "Hard",
+    topics: ["ROW_NUMBER", "COUNT OVER", "Median"],
+    url: "https://leetcode.com/problems/median-employee-salary/",
+    source: "LeetCode",
+    prerequisiteTopics: ["6. Gaps-and-Islands & Retention Patterns"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 116,
+    stage: "6. Retention, Funnels & Gaps-and-Islands",
+    title: "Find the Quiet Students in All Exams",
+    difficulty: "Hard",
+    topics: ["MIN OVER", "MAX OVER", "Anti-Join"],
+    url: "https://leetcode.com/problems/find-the-quiet-students-in-all-exams/",
+    source: "LeetCode",
+    prerequisiteTopics: ["6. Gaps-and-Islands & Retention Patterns"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 117,
     stage: "6. Retention, Funnels & Gaps-and-Islands",
     title: "SQL Project Planning (Consecutive Date Ranges)",
     difficulty: "Medium",
@@ -1095,7 +1692,7 @@ WHERE o.id IS NULL;`,
     attempts: 0,
   },
   {
-    id: 74,
+    id: 118,
     stage: "6. Retention, Funnels & Gaps-and-Islands",
     title: "Gaps & Islands: Longest Consecutive Login Streak per User",
     difficulty: "Hard",
@@ -1140,7 +1737,7 @@ FROM ranked
 WHERE rn = 1;`,
   },
   {
-    id: 75,
+    id: 119,
     stage: "6. Retention, Funnels & Gaps-and-Islands",
     title: "Clickstream Sessionization (30-Minute Inactivity Timeout)",
     difficulty: "Hard",
@@ -1187,7 +1784,7 @@ GROUP BY user_id, session_num
 ORDER BY user_id, session_num;`,
   },
   {
-    id: 76,
+    id: 120,
     stage: "6. Retention, Funnels & Gaps-and-Islands",
     title: "E-Commerce Ordered Funnel Conversion Drop-Off",
     difficulty: "Hard",
@@ -1229,7 +1826,7 @@ SELECT
 FROM counts;`,
   },
   {
-    id: 77,
+    id: 121,
     stage: "6. Retention, Funnels & Gaps-and-Islands",
     title: "Dense Daily Revenue Series With Zero-Filled Gaps (generate_series)",
     difficulty: "Medium",
@@ -1264,12 +1861,181 @@ SELECT
 FROM filled
 ORDER BY day;`,
   },
+  {
+    id: 122,
+    stage: "6. Retention, Funnels & Gaps-and-Islands",
+    title: "Weekly Cohort Retention Matrix (Week 0, Week 1, Week 2, Week 4)",
+    difficulty: "Hard",
+    topics: ["Cohort", "DATE_TRUNC", "Retention Matrix"],
+    url: "",
+    source: "Curated",
+    prerequisiteTopics: ["6. Gaps-and-Islands & Retention Patterns"],
+    status: "pending",
+    attempts: 0,
+    prompt:
+      "Given `users(id, signup_at)` and `activity(user_id, active_at)`, group users by `signup_week` and output cohort size plus W1, W2, and W4 retention percentages.",
+    schemaSql: `CREATE TABLE users (id BIGINT PRIMARY KEY, signup_at TIMESTAMPTZ NOT NULL);
+CREATE TABLE activity (user_id BIGINT NOT NULL, active_at TIMESTAMPTZ NOT NULL);`,
+    solutionSql: `WITH cohorts AS (
+  SELECT id AS user_id, DATE_TRUNC('week', signup_at)::date AS cohort_week
+  FROM users
+),
+user_weeks AS (
+  SELECT DISTINCT
+    c.user_id,
+    c.cohort_week,
+    ((DATE_TRUNC('week', a.active_at)::date - c.cohort_week) / 7) AS week_num
+  FROM cohorts c
+  JOIN activity a ON a.user_id = c.user_id
+  WHERE a.active_at >= c.cohort_week
+)
+SELECT
+  c.cohort_week,
+  COUNT(DISTINCT c.user_id) AS cohort_size,
+  ROUND(100.0 * COUNT(DISTINCT uw.user_id) FILTER (WHERE uw.week_num = 1) / COUNT(DISTINCT c.user_id), 2) AS w1_pct,
+  ROUND(100.0 * COUNT(DISTINCT uw.user_id) FILTER (WHERE uw.week_num = 2) / COUNT(DISTINCT c.user_id), 2) AS w2_pct,
+  ROUND(100.0 * COUNT(DISTINCT uw.user_id) FILTER (WHERE uw.week_num = 4) / COUNT(DISTINCT c.user_id), 2) AS w4_pct
+FROM cohorts c
+LEFT JOIN user_weeks uw ON uw.user_id = c.user_id
+GROUP BY c.cohort_week
+ORDER BY c.cohort_week;`,
+  },
+  {
+    id: 123,
+    stage: "6. Retention, Funnels & Gaps-and-Islands",
+    title: "Revenue Quartiles & Exact p95 Latency (NTILE vs PERCENTILE_CONT)",
+    difficulty: "Medium",
+    topics: ["PERCENTILE_CONT", "NTILE", "Analytics"],
+    url: "",
+    source: "Curated",
+    prerequisiteTopics: ["6. Gaps-and-Islands & Retention Patterns"],
+    status: "pending",
+    attempts: 0,
+    prompt:
+      "Compute per-route **p50, p95, and p99** request latency from `api_logs(route, duration_ms)` using `PERCENTILE_CONT` in PostgreSQL, and segment customers into 4 spend quartiles using `NTILE(4)`.",
+    schemaSql: `CREATE TABLE api_logs (route TEXT NOT NULL, duration_ms NUMERIC NOT NULL);`,
+    solutionSql: `SELECT
+  route,
+  COUNT(*) AS requests,
+  ROUND(PERCENTILE_CONT(0.50) WITHIN GROUP (ORDER BY duration_ms)::numeric, 2) AS p50_ms,
+  ROUND(PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY duration_ms)::numeric, 2) AS p95_ms,
+  ROUND(PERCENTILE_CONT(0.99) WITHIN GROUP (ORDER BY duration_ms)::numeric, 2) AS p99_ms
+FROM api_logs
+GROUP BY route
+ORDER BY p99_ms DESC;`,
+  },
+  {
+    id: 124,
+    stage: "6. Retention, Funnels & Gaps-and-Islands",
+    title: "Peak Concurrent Active Sessions (SQL Sweep-Line +1 / -1)",
+    difficulty: "Hard",
+    topics: ["Line Sweep", "UNION ALL", "Running Sum"],
+    url: "",
+    source: "Curated",
+    prerequisiteTopics: ["6. Gaps-and-Islands & Retention Patterns"],
+    status: "pending",
+    attempts: 0,
+    prompt:
+      "Given `sessions(id, started_at, ended_at)` (`[started_at, ended_at)` half-open), find the maximum number of simultaneous active sessions and the exact timestamp it occurred. Remember tie-breaking `-1` before `+1` at equal timestamps!",
+    schemaSql: `CREATE TABLE sessions (id BIGINT PRIMARY KEY, started_at TIMESTAMPTZ NOT NULL, ended_at TIMESTAMPTZ NOT NULL);`,
+    solutionSql: `WITH events AS (
+  SELECT started_at AS ts, 1 AS delta FROM sessions
+  UNION ALL
+  SELECT ended_at AS ts, -1 AS delta FROM sessions
+),
+running AS (
+  SELECT
+    ts,
+    SUM(delta) OVER (ORDER BY ts ASC, delta ASC) AS concurrent
+  FROM events
+)
+SELECT ts, concurrent AS max_concurrent
+FROM running
+ORDER BY concurrent DESC, ts ASC
+LIMIT 1;`,
+  },
+  {
+    id: 125,
+    stage: "6. Retention, Funnels & Gaps-and-Islands",
+    title: "Find Missing Sequence Numbers / Broken Invoice Gaps",
+    difficulty: "Medium",
+    topics: ["LEAD", "generate_series", "Audit"],
+    url: "",
+    source: "Curated",
+    prerequisiteTopics: ["6. Gaps-and-Islands & Retention Patterns"],
+    status: "pending",
+    attempts: 0,
+    prompt:
+      "Auditors require sequential invoice IDs (`1, 2, 3, 6, 7, 10`). Write TWO queries: (1) list gap ranges `(gap_start, gap_end)` in `O(N log N)` using `LEAD`, and (2) enumerate every missing integer ID using `generate_series`.",
+    schemaSql: `CREATE TABLE invoices (invoice_no INT PRIMARY KEY);`,
+    solutionSql: `-- 1. Gap ranges with LEAD:
+WITH nexts AS (
+  SELECT invoice_no, LEAD(invoice_no) OVER (ORDER BY invoice_no) AS next_no
+  FROM invoices
+)
+SELECT invoice_no + 1 AS gap_start, next_no - 1 AS gap_end
+FROM nexts
+WHERE next_no - invoice_no > 1;
+
+-- 2. Enumerate individual missing IDs:
+WITH bounds AS (SELECT MIN(invoice_no) AS lo, MAX(invoice_no) AS hi FROM invoices)
+SELECT gs AS missing_no
+FROM bounds, LATERAL generate_series(lo, hi) AS gs
+WHERE NOT EXISTS (SELECT 1 FROM invoices i WHERE i.invoice_no = gs);`,
+  },
+  {
+    id: 126,
+    stage: "6. Retention, Funnels & Gaps-and-Islands",
+    title: "Monthly User Churn & Resurrection Classification",
+    difficulty: "Hard",
+    topics: ["Retention", "FULL JOIN", "LAG", "State Machine"],
+    url: "",
+    source: "Curated",
+    prerequisiteTopics: ["6. Gaps-and-Islands & Retention Patterns"],
+    status: "pending",
+    attempts: 0,
+    prompt:
+      "Given monthly active logins `mau(user_id, month)`, classify each user in month `M` as `new` (first ever month), `retained` (active in `M-1`), `resurrected` (active before `M-1`, absent in `M-1`, back in `M`), or `churned` (active in `M-1`, absent in `M`).",
+    schemaSql: `CREATE TABLE monthly_activity (user_id BIGINT NOT NULL, m DATE NOT NULL); -- m truncated to 1st of month`,
+    solutionSql: `WITH distinct_m AS (
+  SELECT DISTINCT user_id, DATE_TRUNC('month', m)::date AS m
+  FROM monthly_activity
+),
+with_hist AS (
+  SELECT
+    user_id,
+    m,
+    MIN(m) OVER (PARTITION BY user_id) AS first_m,
+    LAG(m) OVER (PARTITION BY user_id ORDER BY m) AS prev_m
+  FROM distinct_m
+)
+SELECT
+  m AS month,
+  COUNT(*) FILTER (WHERE m = first_m) AS new_users,
+  COUNT(*) FILTER (WHERE prev_m = (m - INTERVAL '1 month')::date) AS retained_users,
+  COUNT(*) FILTER (WHERE m > first_m AND prev_m < (m - INTERVAL '1 month')::date) AS resurrected_users
+FROM with_hist
+GROUP BY m
+ORDER BY m;`,
+  },
 
   // =========================================================================
-  // STAGE 7: POSTGRESQL MASTERY, RECURSIVE CTEs & PRODUCTION SQL (78 - 86)
+  // STAGE 7: POSTGRESQL MASTERY, RECURSIVE CTEs & PRODUCTION SQL (127 - 145)
   // =========================================================================
   {
-    id: 78,
+    id: 127,
+    stage: "7. PostgreSQL & Production SQL",
+    title: "Market Analysis I (Buyer Orders in Target Year)",
+    difficulty: "Medium",
+    topics: ["LEFT JOIN", "ON Filter", "GROUP BY"],
+    url: "https://leetcode.com/problems/market-analysis-i/",
+    source: "LeetCode",
+    prerequisiteTopics: ["7. PostgreSQL Production SQL"],
+    status: "pending",
+    attempts: 0,
+  },
+  {
+    id: 128,
     stage: "7. PostgreSQL & Production SQL",
     title: "Upward Recommendation Chain (WITH RECURSIVE)",
     difficulty: "Medium",
@@ -1281,7 +2047,7 @@ ORDER BY day;`,
     attempts: 0,
   },
   {
-    id: 79,
+    id: 129,
     stage: "7. PostgreSQL & Production SQL",
     title: "All People Report to the Given Manager (Org Hierarchy)",
     difficulty: "Medium",
@@ -1293,7 +2059,7 @@ ORDER BY day;`,
     attempts: 0,
   },
   {
-    id: 80,
+    id: 130,
     stage: "7. PostgreSQL & Production SQL",
     title: "Org Chart Path Breadcrumb & Cycle Guard (WITH RECURSIVE)",
     difficulty: "Hard",
@@ -1304,7 +2070,7 @@ ORDER BY day;`,
     status: "pending",
     attempts: 0,
     prompt:
-      "Given `employees(id, name, manager_id)`, build the full hierarchy starting from the CEO (`manager_id IS NULL`), emitting `(id, name, depth, path)` such as `'Alice -> Bob -> Carol'`, while protecting against accidental cycles in dirty data using an ID `path_ids` array (or PostgreSQL `CYCLE` clause).",
+      "Given `employees(id, name, manager_id)`, build the full hierarchy starting from the CEO (`manager_id IS NULL`), emitting `(id, name, depth, path)` such as `'Alice -> Bob -> Carol'`, while protecting against accidental cycles in dirty data using an ID `visited` array (or PostgreSQL `CYCLE` clause).",
     schemaSql: `CREATE TABLE employees (id INT PRIMARY KEY, name TEXT NOT NULL, manager_id INT);`,
     solutionSql: `WITH RECURSIVE org AS (
   SELECT
@@ -1330,7 +2096,41 @@ ORDER BY day;`,
 SELECT id, name, depth, path FROM org ORDER BY path;`,
   },
   {
-    id: 81,
+    id: 131,
+    stage: "7. PostgreSQL & Production SQL",
+    title: "Subtree Total Headcount & Budget Rollup (WITH RECURSIVE)",
+    difficulty: "Hard",
+    topics: ["Recursive CTE", "Tree Rollup", "GROUP BY"],
+    url: "",
+    source: "Curated",
+    prerequisiteTopics: ["7. PostgreSQL Production SQL"],
+    status: "pending",
+    attempts: 0,
+    prompt:
+      "Given `departments(id, name, parent_id, budget_usd)`, compute each department's **own budget plus all descendant sub-departments' budgets** (and descendant count).",
+    schemaSql: `CREATE TABLE departments (id INT PRIMARY KEY, name TEXT NOT NULL, parent_id INT, budget_usd BIGINT NOT NULL);`,
+    solutionSql: `WITH RECURSIVE closure AS (
+  -- Each node is an ancestor of itself
+  SELECT id AS ancestor_id, id AS member_id
+  FROM departments
+  UNION ALL
+  SELECT c.ancestor_id, d.id
+  FROM closure c
+  JOIN departments d ON d.parent_id = c.member_id
+)
+SELECT
+  root.id,
+  root.name,
+  COUNT(m.id) AS total_depts,
+  SUM(m.budget_usd) AS total_subtree_budget
+FROM closure c
+JOIN departments root ON root.id = c.ancestor_id
+JOIN departments m ON m.id = c.member_id
+GROUP BY root.id, root.name
+ORDER BY root.id;`,
+  },
+  {
+    id: 132,
     stage: "7. PostgreSQL & Production SQL",
     title: "Latest 2 Orders Per Customer Using LATERAL Join",
     difficulty: "Medium",
@@ -1341,7 +2141,7 @@ SELECT id, name, depth, path FROM org ORDER BY path;`,
     status: "pending",
     attempts: 0,
     prompt:
-      "Why is `JOIN LATERAL (... ORDER BY created_at DESC LIMIT 2)` often dramatically faster than `ROW_NUMBER()` over 50M orders when you only inspect 20 customers (and have a `(customer_id, created_at DESC)` index)? Write the `CROSS/LEFT JOIN LATERAL` query.",
+      "Why is `LEFT JOIN LATERAL (... ORDER BY created_at DESC LIMIT 2)` often dramatically faster than `ROW_NUMBER()` over 50M orders when you only inspect 20 customers (with `(customer_id, created_at DESC)` index)? Write the query.",
     schemaSql: `CREATE TABLE customers (id BIGINT PRIMARY KEY, name TEXT);
 CREATE TABLE orders (id BIGINT PRIMARY KEY, customer_id BIGINT, total_cents INT, created_at TIMESTAMPTZ);
 CREATE INDEX idx_orders_cust_date ON orders (customer_id, created_at DESC);`,
@@ -1357,7 +2157,29 @@ LEFT JOIN LATERAL (
 WHERE c.id IN (101, 102, 103);`,
   },
   {
-    id: 82,
+    id: 133,
+    stage: "7. PostgreSQL & Production SQL",
+    title: "Unpivot Wide Metrics Table Using CROSS JOIN LATERAL (VALUES ...)",
+    difficulty: "Medium",
+    topics: ["LATERAL", "VALUES", "Unpivot"],
+    url: "",
+    source: "Curated",
+    prerequisiteTopics: ["7. PostgreSQL Production SQL"],
+    status: "pending",
+    attempts: 0,
+    prompt:
+      "Convert a wide quarterly report `sales_wide(product_id, q1, q2, q3, q4)` into normalized rows `(product_id, quarter, revenue)` in a **single table scan** (unlike 4x `UNION ALL` scans!) using `CROSS JOIN LATERAL (VALUES ...)`.",
+    schemaSql: `CREATE TABLE sales_wide (product_id INT PRIMARY KEY, q1 INT, q2 INT, q3 INT, q4 INT);`,
+    solutionSql: `SELECT s.product_id, v.quarter, v.revenue
+FROM sales_wide s
+CROSS JOIN LATERAL (
+  VALUES ('Q1', s.q1), ('Q2', s.q2), ('Q3', s.q3), ('Q4', s.q4)
+) AS v(quarter, revenue)
+WHERE v.revenue IS NOT NULL
+ORDER BY s.product_id, v.quarter;`,
+  },
+  {
+    id: 134,
     stage: "7. PostgreSQL & Production SQL",
     title: "JSONB Nested Array Unnesting & SKU Revenue Aggregation",
     difficulty: "Medium",
@@ -1381,11 +2203,95 @@ GROUP BY 1
 ORDER BY revenue_cents DESC;`,
   },
   {
-    id: 83,
+    id: 135,
+    stage: "7. PostgreSQL & Production SQL",
+    title: "Hourly SLA Heatmap With Zero-Filled Hours (generate_series)",
+    difficulty: "Medium",
+    topics: ["generate_series", "DATE_TRUNC", "Observability SQL"],
+    url: "",
+    source: "Curated",
+    prerequisiteTopics: ["7. PostgreSQL Production SQL"],
+    status: "pending",
+    attempts: 0,
+    prompt:
+      "Generate a dense 24-hour bucket series for yesterday (`date_trunc('day', NOW() - INTERVAL '1 day')`), LEFT JOIN `http_errors(ts, status_code)`, and return `(hour, errors_5xx)` with `0` for quiet hours.",
+    schemaSql: `CREATE TABLE http_errors (id BIGINT PRIMARY KEY, ts TIMESTAMPTZ NOT NULL, status_code INT NOT NULL);`,
+    solutionSql: `WITH bounds AS (
+  SELECT DATE_TRUNC('day', NOW() - INTERVAL '1 day') AS start_ts
+),
+hours AS (
+  SELECT generate_series(start_ts, start_ts + INTERVAL '23 hours', INTERVAL '1 hour') AS hr
+  FROM bounds
+)
+SELECT
+  h.hr,
+  COUNT(e.id) FILTER (WHERE e.status_code >= 500) AS errors_5xx
+FROM hours h
+LEFT JOIN http_errors e
+  ON e.ts >= h.hr AND e.ts < h.hr + INTERVAL '1 hour'
+GROUP BY h.hr
+ORDER BY h.hr;`,
+  },
+  {
+    id: 136,
+    stage: "7. PostgreSQL & Production SQL",
+    title: "Idempotent Upsert Without No-Op Write Amplification (ON CONFLICT)",
+    difficulty: "Medium",
+    topics: ["UPSERT", "ON CONFLICT", "IS DISTINCT FROM"],
+    url: "",
+    source: "Curated",
+    prerequisiteTopics: ["7. PostgreSQL Production SQL"],
+    status: "pending",
+    attempts: 0,
+    prompt:
+      "Write a PostgreSQL `INSERT ... ON CONFLICT (sku) DO UPDATE` that only updates the row (avoiding dead tuples / WAL churn / unnecessary `updated_at` bumps!) when `EXCLUDED.price_cents` or `EXCLUDED.title` actually changed.",
+    schemaSql: `CREATE TABLE catalog (
+  sku TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  price_cents INT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);`,
+    solutionSql: `INSERT INTO catalog (sku, title, price_cents)
+VALUES ($1, $2, $3)
+ON CONFLICT (sku) DO UPDATE
+SET
+  title = EXCLUDED.title,
+  price_cents = EXCLUDED.price_cents,
+  updated_at = NOW()
+WHERE catalog.title IS DISTINCT FROM EXCLUDED.title
+   OR catalog.price_cents IS DISTINCT FROM EXCLUDED.price_cents;`,
+  },
+  {
+    id: 137,
+    stage: "7. PostgreSQL & Production SQL",
+    title: "Deduplicate Dirty Rows Safely Keep Latest Copy (ROW_NUMBER + ctid)",
+    difficulty: "Medium",
+    topics: ["Deduplication", "ctid", "DELETE USING"],
+    url: "",
+    source: "Curated",
+    prerequisiteTopics: ["7. PostgreSQL Production SQL"],
+    status: "pending",
+    attempts: 0,
+    prompt:
+      "A staging table `raw_leads(email, updated_at, source)` has no primary key and contains duplicate emails. Delete all older duplicates in PostgreSQL keeping the single most recent row per `LOWER(email)`.",
+    schemaSql: `CREATE TABLE raw_leads (email TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL, source TEXT);`,
+    solutionSql: `WITH ranked AS (
+  SELECT
+    ctid,
+    ROW_NUMBER() OVER (PARTITION BY LOWER(email) ORDER BY updated_at DESC, ctid DESC) AS rn
+  FROM raw_leads
+)
+DELETE FROM raw_leads r
+USING ranked d
+WHERE r.ctid = d.ctid
+  AND d.rn > 1;`,
+  },
+  {
+    id: 138,
     stage: "7. PostgreSQL & Production SQL",
     title: "Detect Overlapping Room Bookings (Range Conflict Query)",
     difficulty: "Medium",
-    topics: ["Intervals", "Self Join", "OVERLAPS / tsrange"],
+    topics: ["Intervals", "Self Join", "tsrange / EXCLUDE"],
     url: "",
     source: "Curated",
     prerequisiteTopics: ["7. PostgreSQL Production SQL", "6. Gaps-and-Islands & Retention Patterns"],
@@ -1412,7 +2318,7 @@ JOIN room_bookings b
 --   EXCLUDE USING gist (room_id WITH =, tstzrange(start_at, end_at, '[)') WITH &&);`,
   },
   {
-    id: 84,
+    id: 139,
     stage: "7. PostgreSQL & Production SQL",
     title: "Atomic Stock Decrement Without Overselling (UPDATE ... RETURNING)",
     difficulty: "Medium",
@@ -1433,7 +2339,56 @@ WHERE sku = $1
 RETURNING sku, stock;`,
   },
   {
-    id: 85,
+    id: 140,
+    stage: "7. PostgreSQL & Production SQL",
+    title: "Optimistic Locking (Version Column) vs Pessimistic SELECT FOR UPDATE",
+    difficulty: "Medium",
+    topics: ["Optimistic Locking", "MVCC", "Concurrency"],
+    url: "",
+    source: "Curated",
+    prerequisiteTopics: ["7. PostgreSQL Production SQL"],
+    status: "pending",
+    attempts: 0,
+    prompt:
+      "When user A and user B edit the same `documents(id, body, version)` concurrently, write the SQL statement implementing **optimistic concurrency control** so the second writer fails cleanly (`0` rows affected -> HTTP `409 Conflict`) instead of silently overwriting user A's changes.",
+    schemaSql: `CREATE TABLE documents (id BIGINT PRIMARY KEY, body TEXT NOT NULL, version INT NOT NULL DEFAULT 1);`,
+    solutionSql: `-- App previously read version = $expected_version:
+UPDATE documents
+SET body = $2,
+    version = version + 1
+WHERE id = $1
+  AND version = $3
+RETURNING id, version;
+-- If 0 rows returned -> another transaction committed first; return 409 Conflict or retry!`,
+  },
+  {
+    id: 141,
+    stage: "7. PostgreSQL & Production SQL",
+    title: "Deadlock-Free Two-Account Balance Transfer (Canonical Lock Ordering)",
+    difficulty: "Hard",
+    topics: ["Deadlock", "FOR UPDATE", "Fintech"],
+    url: "",
+    source: "Curated",
+    prerequisiteTopics: ["7. PostgreSQL Production SQL"],
+    status: "pending",
+    attempts: 0,
+    prompt:
+      "If Tx 1 transfers `$10 -> Account 2` from `Account 1`, and Tx 2 concurrently transfers `$10 -> Account 1` from `Account 2`, naive row updates deadlock (`40P01`). Show how locking both rows in canonical ascending `id` order (`ORDER BY id FOR UPDATE`) prevents deadlocks completely.",
+    schemaSql: `CREATE TABLE accounts (id BIGINT PRIMARY KEY, balance_cents BIGINT NOT NULL CHECK (balance_cents >= 0));`,
+    solutionSql: `BEGIN;
+  -- Lock BOTH accounts in ascending id order so Tx1 & Tx2 never wait in a cycle:
+  SELECT id, balance_cents
+  FROM accounts
+  WHERE id IN ($from_id, $to_id)
+  ORDER BY id ASC
+  FOR UPDATE;
+
+  UPDATE accounts SET balance_cents = balance_cents - $amt WHERE id = $from_id AND balance_cents >= $amt;
+  UPDATE accounts SET balance_cents = balance_cents + $amt WHERE id = $to_id;
+COMMIT;`,
+  },
+  {
+    id: 142,
     stage: "7. PostgreSQL & Production SQL",
     title: "Concurrent Worker Queue Dequeue (FOR UPDATE SKIP LOCKED)",
     difficulty: "Hard",
@@ -1470,7 +2425,7 @@ WHERE j.id = next_job.id
 RETURNING j.id, j.payload, j.attempts;`,
   },
   {
-    id: 86,
+    id: 143,
     stage: "7. PostgreSQL & Production SQL",
     title: "Keyset (Cursor) Pagination vs Slow OFFSET",
     difficulty: "Medium",
@@ -1501,5 +2456,64 @@ FROM feed_posts
 WHERE (created_at, id) < ($1, $2)
 ORDER BY created_at DESC, id DESC
 LIMIT 20;`,
+  },
+  {
+    id: 144,
+    stage: "7. PostgreSQL & Production SQL",
+    title: "Full-Text Search Ranking With GIN Index (tsvector / plainto_tsquery)",
+    difficulty: "Medium",
+    topics: ["Full-Text Search", "GIN", "ts_rank"],
+    url: "",
+    source: "Curated",
+    prerequisiteTopics: ["7. PostgreSQL Production SQL"],
+    status: "pending",
+    attempts: 0,
+    prompt:
+      "Avoid `ILIKE '%term%'` sequential scans on 5M articles: add a generated `tsvector` column + GIN index in PostgreSQL, then write a ranked search query matching `'postgres indexing'`.",
+    schemaSql: `CREATE TABLE articles (
+  id BIGINT PRIMARY KEY,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL,
+  search_vec TSVECTOR GENERATED ALWAYS AS (
+    setweight(to_tsvector('english', COALESCE(title, '')), 'A') ||
+    setweight(to_tsvector('english', COALESCE(body, '')), 'B')
+  ) STORED
+);
+CREATE INDEX idx_articles_fts ON articles USING GIN (search_vec);`,
+    solutionSql: `WITH q AS (
+  SELECT websearch_to_tsquery('english', $1) AS query
+)
+SELECT a.id, a.title, ts_rank(a.search_vec, q.query) AS rank
+FROM articles a, q
+WHERE a.search_vec @@ q.query
+ORDER BY rank DESC, a.id DESC
+LIMIT 20;`,
+  },
+  {
+    id: 145,
+    stage: "7. PostgreSQL & Production SQL",
+    title: "Batched Historical Pruning Without Long Table Locks",
+    difficulty: "Medium",
+    topics: ["Maintenance", "CTID / LIMIT", "VACUUM"],
+    url: "",
+    source: "Curated",
+    prerequisiteTopics: ["7. PostgreSQL Production SQL"],
+    status: "pending",
+    attempts: 0,
+    prompt:
+      "Deleting 50M expired audit rows in one `DELETE FROM audit_logs WHERE created_at < NOW() - INTERVAL '90 days'` causes massive WAL spikes, lock contention, and replication lag. Write a single bounded batch delete statement (repeated in app/cron until 0 rows return).",
+    schemaSql: `CREATE TABLE audit_logs (id BIGINT PRIMARY KEY, created_at TIMESTAMPTZ NOT NULL);
+CREATE INDEX idx_audit_created ON audit_logs (created_at);`,
+    solutionSql: `-- Repeat in small transactions (e.g., 5,000 rows per iteration, pause 100ms for replication/autovacuum):
+WITH doomed AS (
+  SELECT id
+  FROM audit_logs
+  WHERE created_at < NOW() - INTERVAL '90 days'
+  ORDER BY created_at ASC
+  LIMIT 5000
+)
+DELETE FROM audit_logs a
+USING doomed d
+WHERE a.id = d.id;`,
   },
 ];
