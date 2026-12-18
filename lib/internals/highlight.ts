@@ -5,6 +5,7 @@ export async function highlightPage(page: BookPage): Promise<Record<string, stri
   const jobs: Array<{ key: string; code: string; lang: string }> = [];
   page.blocks.forEach((block, index) => {
     if (block.type === "sql") jobs.push({ key: String(index), code: block.code, lang: "sql" });
+    if (block.type === "py") jobs.push({ key: String(index), code: block.code, lang: "python" });
     if (block.type === "plan") jobs.push({ key: String(index), code: block.code, lang: "text" });
     if (block.type === "qa" && block.sql) jobs.push({ key: `${index}-sql`, code: block.sql, lang: "sql" });
     if (block.type === "qa" && block.plan) jobs.push({ key: `${index}-plan`, code: block.plan, lang: "text" });

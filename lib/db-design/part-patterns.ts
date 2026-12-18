@@ -21,7 +21,7 @@ export const patternPages: DesignPage[] = [
       },
       {
         type: "sql",
-        caption: "The price on the line is a snapshot. The idempotency key makes a retried charge collide with the first one.",
+        caption: "The price on the line is a snapshot. The idempotency key makes a retried charge collide with the first one, and the outbox event commits atomically alongside it.",
         code: `CREATE TABLE orders (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   customer_id bigint NOT NULL REFERENCES customers (id),
@@ -46,7 +46,13 @@ CREATE TABLE payments (
   currency char(3) NOT NULL,
   idempotency_key text NOT NULL UNIQUE,
   status text NOT NULL CHECK (status IN ('pending', 'captured', 'failed'))
-);`,
+);
+
+-- Transactional checkout step: claim idempotency + insert order + lines atomically
+INSERT INTO payments (order_id, amount_cents, currency, idempotency_key, status)
+VALUES ($1, $2, 'USD', $3, 'pending')
+ON CONFLICT (idempotency_key) DO NOTHING
+RETURNING id;`,
       },
       {
         type: "p",
@@ -79,11 +85,23 @@ CREATE TABLE payments (
       },
       {
         type: "sql",
-        caption: "The conditional update sells the item only if the count is still there. Zero rows updated means you lost the race and you do not insert the line.",
+        caption: "Atomic stock decrement + time-bounded cart reservation table so abandoned carts expire without starving inventory.",
         code: `UPDATE products
-SET quantity_on_hand = quantity_on_hand - 1
-WHERE id = $1
-  AND quantity_on_hand >= 1;`,
+SET quantity_on_hand = quantity_on_hand - $qty
+WHERE id = $product_id
+  AND quantity_on_hand >= $qty
+RETURNING quantity_on_hand;
+
+CREATE TABLE stock_reservations (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  product_id bigint NOT NULL REFERENCES products (id),
+  owner_id bigint NOT NULL,
+  qty integer NOT NULL CHECK (qty > 0),
+  expires_at timestamptz NOT NULL
+);
+
+CREATE INDEX stock_reservations_active
+  ON stock_reservations (product_id, expires_at);`,
       },
       {
         type: "p",
@@ -162,6 +180,130 @@ WHERE id = $1
   },
   {
     n: 21,
+    slug: "polymorphism-and-json",
+    part: "patterns",
+    title: "Inheritance, polymorphic links, and JSONB",
+    kicker: "STI, CTI, Exclusive Arcs, and hybrid JSONB: keep foreign keys where integrity matters and JSON where the user owns the schema.",
+    level: "advanced",
+    sources: [
+      { label: "PostgreSQL JSON types", href: "https://www.postgresql.org/docs/current/datatype-json.html" },
+      { label: "PostgreSQL comparison functions (num_nonnulls)", href: "https://www.postgresql.org/docs/current/functions-comparison.html" },
+    ],
+    blocks: [
+      {
+        type: "p",
+        text: "Relational tables do not have class inheritance. Whenever a domain has subtypes (`card_payment` vs `bank_transfer`) or polymorphic attachments (comments on tickets, orders, or tasks), you choose between four concrete shapes.",
+      },
+      {
+        type: "table",
+        caption: "Choose the subtype/polymorphic strategy by how many columns differ and whether foreign keys are mandatory.",
+        headers: ["Pattern", "How it looks", "Best when / Watch out for"],
+        rows: [
+          ["Single Table (STI)", "One table with `type` + nullable subtype columns + `CHECK` per type.", "Few subtype-specific columns; fast queries with no joins. Beware sparse nullable soup."],
+          ["Class Table (CTI)", "Shared `base` table + 1:1 child tables sharing the same `id` PK/FK.", "Many distinct fields & strict `NOT NULL` per subtype. Requires join to load full subtype."],
+          ["Exclusive Arc", "Child has nullable FKs (`order_id`, `ticket_id`) + `CHECK (num_nonnulls(...) = 1)`.", "Closed set of parent types; keeps real foreign keys and `ON DELETE` behavior."],
+          ["EAV anti-pattern", "`(entity_id, attr_name, attr_val)` key-value rows.", "Avoid! Loses types, foreign keys, `NOT NULL`, and turns one query into 10 self-joins."],
+          ["Hybrid JSONB", "Core relational columns + `attrs jsonb` + GIN index.", "User-defined custom fields, webhook payloads, feature flags you filter with `@>`."],
+        ],
+      },
+      {
+        type: "sql",
+        caption: "Exclusive Arc with num_nonnulls() + Class Table Inheritance + Hybrid JSONB with generated indexable column.",
+        code: `-- 1. Exclusive Arc: comment belongs to EITHER a ticket OR an order, enforced by FK + CHECK
+CREATE TABLE activity_comments (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  ticket_id bigint REFERENCES tickets (id) ON DELETE CASCADE,
+  order_id bigint REFERENCES orders (id) ON DELETE CASCADE,
+  body text NOT NULL,
+  CONSTRAINT exactly_one_parent CHECK (num_nonnulls(ticket_id, order_id) = 1)
+);
+
+-- 2. Class Table Inheritance: shared identity + strict subtype columns
+CREATE TABLE payment_methods (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  customer_id bigint NOT NULL REFERENCES customers (id),
+  kind text NOT NULL CHECK (kind IN ('card', 'ach'))
+);
+CREATE TABLE card_methods (
+  payment_method_id bigint PRIMARY KEY REFERENCES payment_methods (id) ON DELETE CASCADE,
+  last4 char(4) NOT NULL,
+  exp_month smallint NOT NULL CHECK (exp_month BETWEEN 1 AND 12)
+);
+
+-- 3. Hybrid JSONB: relational keys + JSONB custom attributes with GIN index
+CREATE TABLE catalog_items (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  sku text NOT NULL UNIQUE,
+  attrs jsonb NOT NULL DEFAULT '{}' CHECK (jsonb_typeof(attrs) = 'object')
+);
+CREATE INDEX catalog_items_attrs_gin ON catalog_items USING gin (attrs jsonb_path_ops);`,
+      },
+    ],
+  },
+  {
+    n: 22,
+    slug: "outbox-and-queues",
+    part: "patterns",
+    title: "Outbox, queues, and idempotency",
+    kicker: "One database commit cannot update Postgres and Kafka atomically. Write the outbox row in the same transaction, then relay with SKIP LOCKED.",
+    level: "advanced",
+    sources: [
+      { label: "PostgreSQL SELECT FOR UPDATE SKIP LOCKED", href: "https://www.postgresql.org/docs/current/sql-select.html" },
+    ],
+    blocks: [
+      {
+        type: "p",
+        text: "Publishing to Kafka, SQS, or Stripe *inside* a database transaction holds a DB connection across network I/O; publishing *after* `COMMIT` loses events if the process crashes in between. The **Transactional Outbox** pattern writes the domain row and an `outbox_events` row in the **same PostgreSQL transaction**. A background relay claims rows with `FOR UPDATE SKIP LOCKED`, leases them (`locked_until`), and marks them `sent` (or `dead_letter` after `max_attempts`).",
+      },
+      {
+        type: "sql",
+        caption: "Production-grade Outbox & Job Queue table with partial index, lease timeout, and atomic SKIP LOCKED claim.",
+        code: `CREATE TABLE outbox_events (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  topic text NOT NULL,
+  partition_key text NOT NULL,
+  payload jsonb NOT NULL,
+  status text NOT NULL DEFAULT 'pending'
+    CHECK (status IN ('pending', 'processing', 'sent', 'dead_letter')),
+  attempts integer NOT NULL DEFAULT 0,
+  available_at timestamptz NOT NULL DEFAULT now(),
+  locked_until timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- Keep index tiny: exclude finished 'sent' / 'dead_letter' rows
+CREATE INDEX outbox_ready_idx
+  ON outbox_events (available_at, id)
+  WHERE status IN ('pending', 'processing');
+
+-- Claim a batch (also reclaims crashed workers whose lease expired!)
+WITH claimed AS (
+  SELECT id
+  FROM outbox_events
+  WHERE (status = 'pending' AND available_at <= now())
+     OR (status = 'processing' AND locked_until < now())
+  ORDER BY available_at, id
+  LIMIT 25
+  FOR UPDATE SKIP LOCKED
+)
+UPDATE outbox_events o
+SET status = 'processing',
+    attempts = o.attempts + 1,
+    locked_until = now() + interval '30 seconds'
+FROM claimed
+WHERE o.id = claimed.id
+RETURNING o.id, o.topic, o.partition_key, o.payload, o.attempts;`,
+      },
+      {
+        type: "callout",
+        tone: "rule",
+        title: "At-least-once delivery needs idempotent consumers",
+        text: "If the relay publishes to Kafka and crashes before `UPDATE outbox_events SET status = 'sent'`, the lease expires and another worker publishes the same `id` again. Consumers record `processed_events(event_id PRIMARY KEY)` in their own DB transaction so duplicates become harmless no-ops.",
+      },
+    ],
+  },
+  {
+    n: 23,
     slug: "tenants",
     part: "patterns",
     title: "Many customers, one schema",
@@ -204,6 +346,22 @@ CREATE TABLE orders (
       {
         type: "p",
         text: "Indexes for a tenant system lead with `tenant_id`, because almost every query has it as an equality. `(tenant_id, created_at)` lists one customer’s recent orders. An index on `created_at` alone serves a cross-tenant admin query and is the wrong index for the product path. This is the leftmost-prefix rule doing its job.",
+      },
+      {
+        type: "sql",
+        caption: "Defense-in-depth with PostgreSQL Row-Level Security (RLS): even if an engineer forgets WHERE tenant_id = ..., Postgres filters rows automatically using the session setting.",
+        code: `ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE orders FORCE ROW LEVEL SECURITY;
+
+CREATE POLICY tenant_isolation ON orders
+  USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::bigint)
+  WITH CHECK (tenant_id = nullif(current_setting('app.tenant_id', true), '')::bigint);
+
+-- Inside each transaction (safe with PgBouncer transaction pooling):
+BEGIN;
+SELECT set_config('app.tenant_id', '42', true);  -- is_local = true!
+SELECT id, customer_id FROM orders;
+COMMIT;`,
       },
       {
         type: "callout",

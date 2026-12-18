@@ -4,7 +4,7 @@ const pg = "https://www.postgresql.org/docs/current";
 
 export const interviewPagesB: BookPage[] = [
   {
-    n: 34,
+    n: 36,
     slug: "sde2-plans",
     part: "interview",
     title: "SDE-2: plans and index order",
@@ -54,7 +54,7 @@ SELECT id FROM users WHERE lower(email) = lower($1);`,
     ],
   },
   {
-    n: 35,
+    n: 37,
     slug: "sde3-internals",
     part: "interview",
     title: "SDE-3: the engine",
@@ -98,7 +98,7 @@ SELECT id FROM users WHERE lower(email) = lower($1);`,
     ],
   },
   {
-    n: 36,
+    n: 38,
     slug: "sde3-load",
     part: "interview",
     title: "SDE-3: load, replicas, and the other engine",
@@ -143,6 +143,20 @@ COMMIT;`,
         level: "sde3",
         q: "Someone says the composite index is unnecessary because PostgreSQL 18 can skip-scan. What do you answer?",
         a: "Skip scan probes a later column by walking distinct values of a missing prefix, and EXPLAIN shows that as Index Searches. It helps when the skipped column has low cardinality. user_id does not. I still put equality columns first and the range last, and I treat skip scan as the plan that saves a query I did not design, not as the design.",
+      },
+      {
+        type: "qa",
+        level: "sde3",
+        q: "A tiny ALTER TABLE ADD COLUMN DEFAULT NULL took down every API endpoint for 40 seconds. Why, and how do you stop it?",
+        a: "ALTER TABLE needs ACCESS EXCLUSIVE. A 40-second analytics SELECT held ACCESS SHARE, so the ALTER queued behind it. Because PostgreSQL grants locks in queue order to prevent writer starvation, every subsequent app SELECT (needing ACCESS SHARE) queued behind the waiting ALTER TABLE. Fix: wrap migrations in SET lock_timeout = '2s' inside a retry loop, and verify pg_blocking_pids() if traffic stalls.",
+        sql: `SET lock_timeout = '2s';
+ALTER TABLE orders ADD COLUMN notes text;`,
+      },
+      {
+        type: "qa",
+        level: "sde3",
+        q: "A table has 500M time-series events and deleting rows older than 90 days causes massive bloat and autovacuum lag. What changes?",
+        a: "Convert it to declarative range partitioning by month or week (`PARTITION BY RANGE (created_at)`). Pruning keeps hot queries on current partitions, and retention becomes `DROP TABLE events_2026_09` or `DETACH PARTITION CONCURRENTLY`, freeing disk immediately with zero dead tuples.",
       },
     ],
   },

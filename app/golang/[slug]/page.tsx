@@ -55,6 +55,11 @@ export default async function GoLevelPage({
       <LevelSwitcher slug={level.slug} />
 
       <header className="space-y-2 border-b border-zinc-200 pb-6 dark:border-zinc-800">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-sky-700 dark:text-sky-400">
+            Phase {level.phase} · {level.priority}
+          </span>
+        </div>
         <h1 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
           Level {level.n} — {level.title}
         </h1>
@@ -62,6 +67,18 @@ export default async function GoLevelPage({
           {level.blurb}
         </p>
       </header>
+
+      <aside className="space-y-2 rounded-xl border border-sky-200/80 bg-sky-50/60 p-4 text-[13.5px] leading-6 dark:border-sky-900/60 dark:bg-sky-950/25">
+        <p className="text-zinc-800 dark:text-zinc-100">
+          <strong className="font-semibold">Must master:</strong> {level.mustKnow}
+        </p>
+        <p className="text-zinc-700 dark:text-zinc-300">
+          <strong className="font-semibold">Python / FastAPI shift:</strong> {level.pythonShift}
+        </p>
+        <p className="text-zinc-500 dark:text-zinc-400">
+          <strong className="font-medium">Skim on first pass:</strong> {level.skimFirst}
+        </p>
+      </aside>
 
       {headings.length > 0 ? (
         <nav

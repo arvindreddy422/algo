@@ -176,7 +176,22 @@ CREATE TABLE enrollments (
       },
       {
         type: "p",
-        text: "There is a further form, Boyce–Codd, that catches a few overlapping-key cases third normal form lets through. You will rarely meet one in an application schema. If every table has a single surrogate key and every other fact is either a foreign key or a value that describes that row alone, you are in the place third normal form was trying to get you. Do not recite the definitions in an interview unless you can show the anomaly they remove. Show the anomaly.",
+        text: "There is a further form, **Boyce–Codd Normal Form (BCNF)**, that catches overlapping candidate keys third normal form lets through. Suppose `(student_id, subject)` determines `tutor_id`, and each `tutor_id` teaches only one `subject` (`tutor_id -> subject`). Every non-key attribute is trivial, so 3NF passes—yet updating a tutor's subject leaves contradictions across rows. BCNF requires every determinant to be a candidate key: split into `tutors(tutor_id, subject)` and `student_tutors(student_id, tutor_id)`.",
+      },
+      {
+        type: "sql",
+        caption: "BCNF repair: eliminate the overlapping functional dependency (tutor_id -> subject) by making tutor_id the primary key of its own table.",
+        code: `CREATE TABLE tutors (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  name text NOT NULL,
+  subject text NOT NULL
+);
+
+CREATE TABLE student_tutors (
+  student_id bigint NOT NULL REFERENCES students (id),
+  tutor_id bigint NOT NULL REFERENCES tutors (id),
+  PRIMARY KEY (student_id, tutor_id)
+);`,
       },
       {
         type: "callout",

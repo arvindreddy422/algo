@@ -2,19 +2,27 @@ import type { Block } from "@/lib/db-design/types";
 import { InternalsCode } from "@/components/internals/CodeBlock";
 
 function Rich({ text }: { text: string }) {
-  const parts = text.split(/(`[^`]+`)/g);
-  return parts.map((part, index) =>
-    part.startsWith("`") && part.endsWith("`") && part.length > 2 ? (
-      <code
-        key={index}
-        className="rounded bg-zinc-100 px-1 py-0.5 font-mono text-[0.9em] text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100"
-      >
-        {part.slice(1, -1)}
-      </code>
-    ) : (
-      <span key={index}>{part}</span>
-    )
-  );
+  const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
+  return parts.map((part, index) => {
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code
+          key={index}
+          className="rounded bg-zinc-100 px-1 py-0.5 font-mono text-[0.9em] text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={index} className="font-semibold text-zinc-950 dark:text-white">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return <span key={index}>{part}</span>;
+  });
 }
 
 const calloutTone = {
@@ -24,8 +32,8 @@ const calloutTone = {
 } as const;
 
 function Paragraphs({ text }: { text: string }) {
-  return text.split(/\n\n/).map((paragraph) => (
-    <p key={paragraph.slice(0, 48)} className="text-[15.5px] leading-7 text-zinc-800 dark:text-zinc-200">
+  return text.split(/\n\n/).map((paragraph, index) => (
+    <p key={index} className="text-[15.5px] leading-7 text-zinc-800 dark:text-zinc-200">
       <Rich text={paragraph} />
     </p>
   ));
@@ -58,25 +66,30 @@ export function DesignBlocks({
         if (block.type === "ul") {
           return (
             <ul key={index} className="list-disc space-y-2 pl-5 text-[15.5px] leading-7 text-zinc-800 dark:text-zinc-200">
-              {block.items.map((item) => (
-                <li key={item.slice(0, 80)}>
+              {block.items.map((item, itemIndex) => (
+                <li key={`${index}-${itemIndex}`}>
                   <Rich text={item} />
                 </li>
               ))}
             </ul>
           );
         }
-        if (block.type === "sql") {
+        if (block.type === "sql" || block.type === "py") {
           const html = htmlByKey[String(index)];
+          const label = block.type === "sql" ? "SQL" : "Python";
           return (
             <div key={index}>
               {block.caption ? (
-                <p className="mb-1 text-[13.5px] leading-6 text-zinc-500 dark:text-zinc-400">{block.caption}</p>
+                <p className="mb-1 text-[13.5px] leading-6 text-zinc-500 dark:text-zinc-400">
+                  <Rich text={block.caption} />
+                </p>
               ) : null}
               {html ? (
-                <InternalsCode code={block.code} html={html} label="SQL" />
+                <InternalsCode code={block.code.trim()} html={html} label={label} />
               ) : (
-                <pre className="overflow-x-auto rounded-lg border border-zinc-200 p-3 text-sm dark:border-zinc-800">{block.code}</pre>
+                <pre className="overflow-x-auto rounded-lg border border-zinc-200 bg-zinc-50 p-3 font-mono text-[13px] leading-6 dark:border-zinc-800 dark:bg-zinc-900">
+                  {block.code.trim()}
+                </pre>
               )}
             </div>
           );
@@ -97,22 +110,24 @@ export function DesignBlocks({
           return (
             <div key={index} className="space-y-2">
               {block.caption ? (
-                <p className="text-[13.5px] leading-6 text-zinc-500 dark:text-zinc-400">{block.caption}</p>
+                <p className="text-[13.5px] leading-6 text-zinc-500 dark:text-zinc-400">
+                  <Rich text={block.caption} />
+                </p>
               ) : null}
               <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800">
                 <table className="w-full min-w-[640px] border-collapse text-left text-[14px] leading-6">
                   <thead>
                     <tr className="border-b border-zinc-200 bg-zinc-50 text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900/80 dark:text-zinc-400">
-                      {block.headers.map((header) => (
-                        <th key={header} scope="col" className="px-3 py-2 font-medium">
-                          {header}
+                      {block.headers.map((header, headerIndex) => (
+                        <th key={`${index}-h-${headerIndex}`} scope="col" className="px-3 py-2 font-medium">
+                          <Rich text={header} />
                         </th>
                       ))}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
-                    {block.rows.map((row) => (
-                      <tr key={row.join("|").slice(0, 80)}>
+                    {block.rows.map((row, rowIndex) => (
+                      <tr key={`${index}-r-${rowIndex}`}>
                         {row.map((cell, cellIndex) => (
                           <td key={cellIndex} className="px-3 py-2.5 align-top text-zinc-700 dark:text-zinc-300">
                             <Rich text={cell} />
@@ -127,6 +142,7 @@ export function DesignBlocks({
           );
         }
         const sqlHtml = htmlByKey[`${index}-sql`];
+        const pyHtml = htmlByKey[`${index}-py`];
         return (
           <details
             key={index}
@@ -149,7 +165,8 @@ export function DesignBlocks({
                   <Rich text={block.intro} />
                 </p>
               ) : null}
-              {block.sql && sqlHtml ? <InternalsCode code={block.sql} html={sqlHtml} label="SQL" /> : null}
+              {block.sql && sqlHtml ? <InternalsCode code={block.sql.trim()} html={sqlHtml} label="SQL" /> : null}
+              {block.py && pyHtml ? <InternalsCode code={block.py.trim()} html={pyHtml} label="Python" /> : null}
               <Paragraphs text={block.text} />
             </div>
           </details>

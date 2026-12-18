@@ -12,7 +12,7 @@ export default function GitCheatSheetPage() {
     <CommandSheet
       sheet={gitSheet}
       tone="orange"
-      related={{ href: "/cheatsheets/bash", label: "Bash cheat sheet" }}
+      related={{ href: "/cheatsheets/bash", label: "Linux & Bash cheat sheet" }}
     />
   );
 }

@@ -5,7 +5,7 @@ const draw =
 
 export const practicePagesB: DesignPage[] = [
   {
-    n: 31,
+    n: 35,
     slug: "practice-urls",
     part: "practice",
     title: "Practice: a URL shortener",
@@ -57,7 +57,7 @@ CREATE INDEX clicks_link ON clicks (link_id);`,
     ],
   },
   {
-    n: 32,
+    n: 36,
     slug: "practice-rides",
     part: "practice",
     title: "Practice: a ride request",
@@ -125,7 +125,7 @@ CREATE UNIQUE INDEX trips_one_active_driver
     ],
   },
   {
-    n: 33,
+    n: 37,
     slug: "practice-expenses",
     part: "practice",
     title: "Practice: expense reports",
@@ -193,7 +193,7 @@ CREATE INDEX expenses_report ON expenses (report_id);`,
     ],
   },
   {
-    n: 34,
+    n: 38,
     slug: "practice-desk",
     part: "practice",
     title: "Practice: a help desk",
@@ -274,7 +274,7 @@ CREATE INDEX comments_ticket ON comments (ticket_id, created_at);`,
     ],
   },
   {
-    n: 35,
+    n: 39,
     slug: "practice-billing",
     part: "practice",
     title: "Practice: subscriptions",
@@ -359,6 +359,215 @@ CREATE TABLE charge_attempts (
 CREATE INDEX subscriptions_customer ON subscriptions (customer_id);
 CREATE INDEX invoices_subscription ON invoices (subscription_id, period_start DESC);`,
         text: "This is the order pattern plus time. `UNIQUE (subscription_id, period_start)` stops a job from creating two invoices for the same period when it retries. The line holds `amount_cents` copied from the plan at issue time. Changing `plans.price_cents` does not touch open history; if you need the next period to pick up a new price, the subscription reads the plan at invoice time and copies again.\n\n`charge_attempts.idempotency_key` is the retry scandal. Status on the subscription is not a delete. Voiding an invoice is a status, used when it was raised in error and must remain visible. Hard-delete is for a `pending` attempt you abandoned only if no external charge exists; once `captured`, the row stays forever.\n\nA design that stores only `subscriptions.price_cents` and overwrites it has no invoice history. A design that uses a random UUID as the idempotency key is fine — that key is not the primary key of the customer. The customer id can stay a bigint.",
+      },
+    ],
+  },
+  {
+    n: 40,
+    slug: "practice-ledger",
+    part: "practice",
+    title: "Practice: a double-entry ledger",
+    kicker: "Every movement balances across two lines. History is append-only. No balance goes negative when forbidden.",
+    level: "practice",
+    sources: [
+      { label: "A ledger for money movement — Stripe", href: "https://stripe.dev/blog/ledger-stripe-system-for-tracking-and-validating-money-movement" },
+    ],
+    blocks: [
+      {
+        type: "p",
+        text: "Users hold wallet accounts in a currency. Transfers move money from one account to another. Mistakes are reversed by a new transfer, never by editing or deleting old rows. Retried transfer requests with the same idempotency key must execute once. User wallets cannot go negative (while a system funding account may).",
+      },
+      { type: "callout", tone: "say", title: "Draw first", text: draw },
+      {
+        type: "ul",
+        items: [
+          "Money never appears or vanishes: every journal entry has balanced debit and credit lines.",
+          "History is immutable: entries and lines are append-only.",
+          "Two concurrent transfers out of the same wallet cannot overdraft it.",
+          "Two transfers in opposite directions (A->B and B->A) must not deadlock.",
+        ],
+      },
+      {
+        type: "reveal",
+        title: "Reference design",
+        intro: "Open this after yours is on paper.",
+        sql: `CREATE TABLE accounts (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  owner_id bigint NOT NULL,
+  currency char(3) NOT NULL,
+  allow_negative boolean NOT NULL DEFAULT false,
+  balance_cents bigint NOT NULL DEFAULT 0,
+  CONSTRAINT balance_nonneg CHECK (allow_negative OR balance_cents >= 0),
+  UNIQUE (owner_id, currency)
+);
+
+CREATE TABLE journal_entries (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  idempotency_key text NOT NULL UNIQUE,
+  memo text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE ledger_lines (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  journal_entry_id bigint NOT NULL REFERENCES journal_entries (id),
+  account_id bigint NOT NULL REFERENCES accounts (id),
+  signed_amount_cents bigint NOT NULL CHECK (signed_amount_cents <> 0),
+  currency char(3) NOT NULL
+);
+
+CREATE INDEX ledger_lines_account ON ledger_lines (account_id, id DESC);
+
+-- Transfer transaction (lock accounts in sorted ID order to avoid deadlocks!):
+-- BEGIN;
+-- SELECT id FROM accounts WHERE id IN ($src, $dst) ORDER BY id FOR UPDATE;
+-- INSERT INTO journal_entries (idempotency_key, memo) VALUES ($key, 'p2p')
+--   ON CONFLICT (idempotency_key) DO NOTHING RETURNING id;
+-- INSERT INTO ledger_lines (...) VALUES ($je, $src, -$amt, 'USD'), ($je, $dst, +$amt, 'USD');
+-- UPDATE accounts SET balance_cents = balance_cents - $amt WHERE id = $src;
+-- UPDATE accounts SET balance_cents = balance_cents + $amt WHERE id = $dst;
+-- COMMIT;`,
+        text: "Keeping `balance_cents` as a cached column on `accounts` with `CHECK (allow_negative OR balance_cents >= 0)` makes overdrafts impossible in the database while avoiding a full `SUM(signed_amount_cents)` on every transfer. Locking `accounts` in sorted `id` order (`ORDER BY id FOR UPDATE`) prevents A->B and B->A deadlocks.\n\n`ledger_lines` is strictly append-only; a refund or reversal creates a new `journal_entries` row with opposite signs.",
+      },
+    ],
+  },
+  {
+    n: 41,
+    slug: "practice-rbac",
+    part: "practice",
+    title: "Practice: workspaces & RBAC",
+    kicker: "Users belong to many organizations, each with roles, permissions, and tenant-safe composite foreign keys.",
+    level: "practice",
+    sources: [],
+    blocks: [
+      {
+        type: "p",
+        text: "A SaaS app has users and organizations (workspaces). A user can belong to multiple organizations with a role (`admin`, `editor`, `viewer`, plus custom organization roles). Roles grant permissions (`doc:read`, `doc:write`, `billing:manage`). A user leaving an organization loses access immediately, and an org's custom role cannot be assigned to a member of another org.",
+      },
+      { type: "callout", tone: "say", title: "Draw first", text: draw },
+      {
+        type: "ul",
+        items: [
+          "Users and organizations are M:N through `memberships`.",
+          "Permissions are a global vocabulary; roles bundle permissions.",
+          "A custom role belongs to one org and cannot leak across org boundaries.",
+          "Fast authorization check: “can user U perform permission P in org O?”",
+        ],
+      },
+      {
+        type: "reveal",
+        title: "Reference design",
+        intro: "Open this after yours is on paper.",
+        sql: `CREATE TABLE users (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  email text NOT NULL UNIQUE
+);
+
+CREATE TABLE organizations (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  slug text NOT NULL UNIQUE
+);
+
+CREATE TABLE permissions (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  code text NOT NULL UNIQUE  -- e.g., 'doc:write'
+);
+
+CREATE TABLE roles (
+  org_id bigint NOT NULL REFERENCES organizations (id) ON DELETE CASCADE,
+  id bigint GENERATED ALWAYS AS IDENTITY,
+  name text NOT NULL,
+  PRIMARY KEY (org_id, id),
+  UNIQUE (org_id, name)
+);
+
+CREATE TABLE role_permissions (
+  org_id bigint NOT NULL,
+  role_id bigint NOT NULL,
+  permission_id bigint NOT NULL REFERENCES permissions (id),
+  PRIMARY KEY (org_id, role_id, permission_id),
+  FOREIGN KEY (org_id, role_id) REFERENCES roles (org_id, id) ON DELETE CASCADE
+);
+
+CREATE TABLE memberships (
+  org_id bigint NOT NULL,
+  user_id bigint NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  role_id bigint NOT NULL,
+  PRIMARY KEY (org_id, user_id),
+  FOREIGN KEY (org_id, role_id) REFERENCES roles (org_id, id)
+);
+
+CREATE INDEX memberships_user ON memberships (user_id);`,
+        text: "Notice the composite foreign key `(org_id, role_id) REFERENCES roles (org_id, id)` on `memberships`: it makes it physically impossible to assign Org A's role to Org B's member.\n\nMembership deletion is a hard `DELETE` (or an audit event + `DELETE`) so revoked access takes effect immediately without `deleted_at` slipping past an auth join.",
+      },
+    ],
+  },
+  {
+    n: 42,
+    slug: "practice-feed",
+    part: "practice",
+    title: "Practice: social feed, follows & likes",
+    kicker: "Self-referential follows without self-loops, composite PKs for likes, and keyset timelines.",
+    level: "practice",
+    sources: [],
+    blocks: [
+      {
+        type: "p",
+        text: "Users publish posts and follow other users. Users can like a post at most once. The home timeline lists posts from followed users, newest first, using keyset pagination. Each post displays its like count without running `count(*)` over millions of likes on every feed load.",
+      },
+      { type: "callout", tone: "say", title: "Draw first", text: draw },
+      {
+        type: "ul",
+        items: [
+          "A user cannot follow themselves or follow the same person twice.",
+          "A user can like a post at most once.",
+          "Unliking removes the row cleanly and keeps `like_count` accurate.",
+          "Timeline queries page by `(created_at, id)` without `OFFSET`.",
+        ],
+      },
+      {
+        type: "reveal",
+        title: "Reference design",
+        intro: "Open this after yours is on paper.",
+        sql: `CREATE TABLE users (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  handle text NOT NULL UNIQUE
+);
+
+CREATE TABLE follows (
+  follower_id bigint NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  followee_id bigint NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (follower_id, followee_id),
+  CONSTRAINT no_self_follow CHECK (follower_id <> followee_id)
+);
+
+CREATE INDEX follows_followee ON follows (followee_id);
+
+CREATE TABLE posts (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  author_id bigint NOT NULL REFERENCES users (id),
+  body text NOT NULL CHECK (char_length(body) BETWEEN 1 AND 2000),
+  like_count integer NOT NULL DEFAULT 0 CHECK (like_count >= 0),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX posts_author_recent ON posts (author_id, id DESC);
+
+CREATE TABLE post_likes (
+  post_id bigint NOT NULL REFERENCES posts (id) ON DELETE CASCADE,
+  user_id bigint NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (post_id, user_id)
+);
+
+-- Atomic idempotent like: increment counter ONLY if the insert actually added a row
+-- WITH ins AS (
+--   INSERT INTO post_likes (post_id, user_id) VALUES ($post_id, $user_id)
+--   ON CONFLICT DO NOTHING RETURNING 1
+-- )
+-- UPDATE posts SET like_count = like_count + 1 WHERE id = $post_id AND EXISTS (SELECT 1 FROM ins);`,
+        text: "The `WITH ins AS (INSERT ... ON CONFLICT DO NOTHING RETURNING 1) UPDATE posts ...` pattern prevents double-counting likes on duplicate clicks inside one atomic statement. `follows` indexes `(follower_id, followee_id)` via the PK for “who do I follow?” and `(followee_id)` for “who follows me?” (fan-out).\n\nWhen a celebrity with 10M followers posts, fan-out-on-write to every follower's inbox melts—mention the hybrid fan-out rule: push normal authors to a Redis/feed-cache inbox, pull celebrity posts at read time.",
       },
     ],
   },

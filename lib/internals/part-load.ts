@@ -4,7 +4,7 @@ const pg = "https://www.postgresql.org/docs/current";
 
 export const loadPages: BookPage[] = [
   {
-    n: 24,
+    n: 25,
     slug: "connection-pools",
     part: "load",
     title: "Connection-pool sizing",
@@ -42,7 +42,7 @@ export const loadPages: BookPage[] = [
     ],
   },
   {
-    n: 25,
+    n: 26,
     slug: "memory-and-timeouts",
     part: "load",
     title: "Memory, timeouts, and idle transactions",
@@ -77,7 +77,7 @@ export const loadPages: BookPage[] = [
     ],
   },
   {
-    n: 26,
+    n: 27,
     slug: "autovacuum-under-load",
     part: "load",
     title: "Autovacuum when the table is hot",
@@ -109,7 +109,7 @@ export const loadPages: BookPage[] = [
     ],
   },
   {
-    n: 27,
+    n: 28,
     slug: "replicas",
     part: "load",
     title: "Replicas and read-your-writes",
@@ -138,6 +138,69 @@ export const loadPages: BookPage[] = [
         tone: "trap",
         title: "Two databases and one commit",
         text: "A row in PostgreSQL and a message in a queue do not commit together. Write the row and an outbox row in the same transaction. A separate worker publishes the outbox and marks it sent. Two-phase commit across the database and the broker exists, and operating it is harder than the outbox for almost every service.",
+      },
+      {
+        type: "sql",
+        caption: "Measure streaming replication lag in bytes (LSN distance) and time on the primary.",
+        code: `SELECT client_addr,
+       state,
+       pg_wal_lsn_diff(pg_current_wal_lsn(), sent_lsn)   AS send_lag_bytes,
+       pg_wal_lsn_diff(sent_lsn, flush_lsn)              AS flush_lag_bytes,
+       pg_wal_lsn_diff(flush_lsn, replay_lsn)            AS replay_lag_bytes,
+       replay_lag
+FROM pg_stat_replication;`,
+      },
+    ],
+  },
+  {
+    n: 29,
+    slug: "partitioning-and-distributed",
+    part: "load",
+    title: "Partitioning, sharding, and distributed commits",
+    kicker: "One table split into monthly files drops in milliseconds. Distributed nodes trade latency, quorums, and cross-shard coordination.",
+    level: "advanced",
+    sources: [
+      { label: "PostgreSQL table partitioning", href: `${pg}/ddl-partitioning.html` },
+      { label: "Kleppmann, chapters 5, 6, 9", href: "https://dataintensive.net/" },
+    ],
+    blocks: [
+      {
+        type: "h",
+        text: "Declarative partitioning inside one PostgreSQL",
+      },
+      {
+        type: "p",
+        text: "Before sharding across machines, **partition** huge append-only tables inside one instance. Each partition is its own heap file and its own small B+ tree indexes. Queries filtering on the partition key skip irrelevant partitions (**partition pruning**), and retiring last year's data is an instant `DROP TABLE` / `DETACH PARTITION` with zero `VACUUM` bloat.",
+      },
+      {
+        type: "sql",
+        caption: "Monthly range partitioning. Every UNIQUE or PRIMARY KEY on a partitioned table must include the partition key.",
+        code: `CREATE TABLE audit_events (
+  id bigint GENERATED ALWAYS AS IDENTITY,
+  tenant_id bigint NOT NULL,
+  created_at timestamptz NOT NULL,
+  payload jsonb NOT NULL,
+  PRIMARY KEY (id, created_at)
+) PARTITION BY RANGE (created_at);
+
+CREATE TABLE audit_events_2026_12
+  PARTITION OF audit_events
+  FOR VALUES FROM ('2026-12-01') TO ('2027-01-01');`,
+      },
+      {
+        type: "h",
+        text: "Distributed storage primitives you get asked at SDE-3",
+      },
+      {
+        type: "table",
+        caption: "How distributed engines coordinate state when one primary is no longer enough.",
+        headers: ["Mechanism", "How it works", "Real-world trade-off"],
+        rows: [
+          ["Consensus (Raft / Paxos)", "Leader elected by majority; writes replicate to quorum (`> N/2`) before commit.", "Survives minority node loss without split-brain; adds WAN RTT if cross-AZ/region."],
+          ["Leaderless Quorums (Dynamo)", "Client writes to `W` nodes and reads from `R` nodes where `W + R > N`.", "High write availability; concurrent writes leave siblings needing read-repair or LWW."],
+          ["Consistent Hashing", "Keys and nodes sit on a hash ring (with virtual nodes) to minimize key movement on resize.", "Range scans scatter across all shards; hot keys still overload one shard."],
+          ["Two-Phase Commit (2PC)", "Coordinator runs Prepare (participants fsync & lock) then Commit.", "Coordinator crash leaves participants holding locks in-doubt; prefer Outbox/Saga across services."],
+        ],
       },
     ],
   },

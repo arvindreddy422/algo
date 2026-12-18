@@ -2,7 +2,7 @@ import type { DesignPage } from "./types";
 
 export const systemPages: DesignPage[] = [
   {
-    n: 22,
+    n: 24,
     slug: "three-systems",
     part: "systems",
     title: "The same method, three sizes",
@@ -51,7 +51,7 @@ export const systemPages: DesignPage[] = [
     ],
   },
   {
-    n: 23,
+    n: 25,
     slug: "which-database",
     part: "systems",
     title: "What large systems actually run",
@@ -132,6 +132,106 @@ export const systemPages: DesignPage[] = [
         tone: "rule",
         title: "For the system you are about to build",
         text: "Postgres until you can name the limit: disk, migration time, write rate, or a query shape that is only ever “the next page of this one key.” Keep constraints on the primary. Add a cache, a search index, or a warehouse as copies. Shard only along a key your queries already have. Do not throw away foreign keys because a company with a different access pattern uses a store that does not have them.",
+      },
+    ],
+  },
+  {
+    n: 26,
+    slug: "partitioning-and-sharding",
+    part: "systems",
+    title: "Partitioning, sharding keys, and hotspots",
+    kicker: "Partition one table to drop old months in milliseconds. Shard across servers only when one primary writer hits disk, memory, or CPU limits.",
+    level: "advanced",
+    sources: [
+      { label: "PostgreSQL table partitioning", href: "https://www.postgresql.org/docs/current/ddl-partitioning.html" },
+    ],
+    blocks: [
+      {
+        type: "h",
+        text: "Partitioning (single database) vs Sharding (multiple primaries)",
+      },
+      {
+        type: "p",
+        text: "**Partitioning** splits one logical table into smaller physical tables inside one PostgreSQL server (`PARTITION BY RANGE (created_at)` or `HASH (tenant_id)`). Hot B-tree indexes stay small enough to fit in RAM, queries prune unrelated partitions, and dropping a 90-day-old partition avoids `DELETE` + `VACUUM` bloat completely.",
+      },
+      {
+        type: "sql",
+        caption: "Monthly range partitioning in PostgreSQL. Note that every PRIMARY KEY or UNIQUE constraint must include the partition column.",
+        code: `CREATE TABLE webhook_deliveries (
+  id bigint GENERATED ALWAYS AS IDENTITY,
+  tenant_id bigint NOT NULL,
+  created_at timestamptz NOT NULL,
+  status text NOT NULL,
+  PRIMARY KEY (id, created_at)
+) PARTITION BY RANGE (created_at);
+
+CREATE TABLE webhook_deliveries_2026_12 PARTITION OF webhook_deliveries
+  FOR VALUES FROM ('2026-12-01') TO ('2027-01-01');
+
+-- Instant zero-bloat retention cleanup (no DELETE, no VACUUM):
+ALTER TABLE webhook_deliveries DETACH PARTITION webhook_deliveries_2026_09 CONCURRENTLY;
+DROP TABLE webhook_deliveries_2026_09;`,
+      },
+      {
+        type: "h",
+        text: "Choosing a shard key without creating hotspots",
+      },
+      {
+        type: "table",
+        caption: "A bad shard key puts 90% of traffic on one machine or turns every read into a scatter-gather across all shards.",
+        headers: ["Shard key candidate", "What happens at scale", "Fix"],
+        rows: [
+          ["`created_at` (monotonic)", "All writes hit today's shard while older shards sit idle.", "Compound key `(tenant_id, created_at)` or hash prefix."],
+          ["`tenant_id` (celebrity skew)", "One massive enterprise tenant saturates a single shard.", "Split large tenants onto dedicated shards or salt `(tenant_id, bucket)`."],
+          ["Random `event_id`", "Writes spread evenly, but listing a user's orders scatters to all shards.", "Shard by the main entity you query (`tenant_id` or `user_id`)."],
+        ],
+      },
+    ],
+  },
+  {
+    n: 27,
+    slug: "zero-downtime-migrations",
+    part: "systems",
+    title: "Zero-downtime migrations: expand and contract",
+    kicker: "ALTER TABLE can lock out every query behind it. Add nullable, backfill in batches, validate NOT VALID constraints, then swap.",
+    level: "advanced",
+    sources: [
+      { label: "PostgreSQL ALTER TABLE", href: "https://www.postgresql.org/docs/current/sql-altertable.html" },
+    ],
+    blocks: [
+      {
+        type: "p",
+        text: "Running `ALTER TABLE orders ADD COLUMN ... NOT NULL DEFAULT ...` or `CREATE INDEX` without `CONCURRENTLY` on a busy 50M-row table takes heavy locks and stalls application traffic. Safe production migrations use the **Expand-and-Contract** workflow across small, reversible deploys.",
+      },
+      {
+        type: "sql",
+        caption: "Safe PostgreSQL migration playbook: lock_timeout, CONCURRENTLY, and NOT VALID -> VALIDATE CONSTRAINT (avoids holding ACCESS EXCLUSIVE during full-table scan).",
+        code: `-- Step 1: Always guard DDL with lock_timeout so it fails fast instead of blocking SELECTs
+SET lock_timeout = '2s';
+ALTER TABLE orders ADD COLUMN total_cents bigint;
+
+-- Step 2: Build indexes without blocking writes
+CREATE INDEX CONCURRENTLY orders_total_idx ON orders (total_cents);
+
+-- Step 3: Add CHECK / FOREIGN KEY as NOT VALID (instant metadata lock),
+-- backfill old rows in small batches, then VALIDATE under SHARE UPDATE EXCLUSIVE (non-blocking)
+ALTER TABLE orders ADD CONSTRAINT orders_total_nonneg
+  CHECK (total_cents >= 0) NOT VALID;
+
+-- ... batch backfill: UPDATE orders SET total_cents = ... WHERE id BETWEEN $lo AND $hi ...
+
+ALTER TABLE orders VALIDATE CONSTRAINT orders_total_nonneg;`,
+      },
+      {
+        type: "table",
+        caption: "Expand-and-Contract steps to rename or split a column with zero downtime while old and new app servers overlap.",
+        headers: ["Phase", "Database state", "Application code"],
+        rows: [
+          ["1. Expand", "Add new column `full_name` (nullable).", "Reads old `name`; writes BOTH `name` and `full_name`."],
+          ["2. Backfill", "Copy old rows in batches of 1,000–10,000 with sleep between batches.", "Still dual-writing."],
+          ["3. Switch reads", "Add `NOT VALID` `NOT NULL` check -> `VALIDATE`.", "Reads `full_name`; stops reading `name`."],
+          ["4. Contract", "Drop triggers / old `name` column once old code is gone.", "Reads & writes `full_name` only."],
+        ],
       },
     ],
   },

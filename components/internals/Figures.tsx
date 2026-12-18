@@ -587,6 +587,164 @@ function Lsm() {
   );
 }
 
+function ClockSweep() {
+  const frames = [
+    { x: 24, slot: "frame 0", page: "p.12", usage: "usage=2", pin: "pin=0", tone: "sky" as const, note: "pass: dec → 1" },
+    { x: 194, slot: "frame 1", page: "p.42", usage: "usage=1", pin: "pin=1", tone: "emerald" as const, note: "skip: pinned" },
+    { x: 364, slot: "frame 2", page: "p.09", usage: "usage=0", pin: "pin=0", tone: "amber" as const, note: "victim → evict" },
+    { x: 534, slot: "frame 3", page: "p.18", usage: "usage=3", pin: "pin=0", tone: "zinc" as const, note: "hot page" },
+  ];
+  return (
+    <svg viewBox="0 0 720 198" className="h-auto w-full min-w-[640px]" role="img" aria-label="Clock-sweep buffer pool eviction scanning frames">
+      <T x={24} y={28} bold>
+        Clock-sweep eviction hand (nextVictim scans circularly)
+      </T>
+      {frames.map((f) => (
+        <g key={f.slot}>
+          <Panel x={f.x} y={44} w={156} h={108} tone={f.tone} />
+          <T x={f.x + 78} y={66} anchor="middle" size={11} tone="muted">
+            {f.slot}
+          </T>
+          <T x={f.x + 78} y={88} anchor="middle" bold tone={f.tone === "zinc" ? "text" : f.tone}>
+            {f.page}
+          </T>
+          <T x={f.x + 78} y={110} anchor="middle" size={11}>
+            {`${f.usage} · ${f.pin}`}
+          </T>
+          <T x={f.x + 78} y={134} anchor="middle" size={11} bold tone={f.tone === "amber" ? "amber" : "muted"}>
+            {f.note}
+          </T>
+        </g>
+      ))}
+      <T x={360} y={178} anchor="middle" size={11} tone="muted">
+        Pin keeps a page in place while used. A buffer hit bumps usage_count (capped at 5). Hand decrements unpinned usage until 0.
+      </T>
+    </svg>
+  );
+}
+
+function InnodbVsPg() {
+  return (
+    <svg viewBox="0 0 720 214" className="h-auto w-full min-w-[640px]" role="img" aria-label="InnoDB clustered index versus PostgreSQL heap plus secondary index ctid">
+      <Panel x={20} y={20} w={330} h={172} tone="sky" />
+      <T x={185} y={46} anchor="middle" bold tone="sky">
+        InnoDB (Clustered PK)
+      </T>
+      <Panel x={44} y={62} w={282} h={42} tone="zinc" />
+      <T x={185} y={88} anchor="middle" size={12} bold>
+        PK B+ tree leaf holds full row
+      </T>
+      <Panel x={44} y={118} w={282} h={56} tone="amber" />
+      <T x={185} y={142} anchor="middle" size={12} bold tone="amber">
+        Secondary index leaf → PK value
+      </T>
+      <T x={185} y={162} anchor="middle" size={11} tone="amber">
+        2 tree descents; wide PK bloats every index
+      </T>
+
+      <Panel x={370} y={20} w={330} h={172} tone="emerald" />
+      <T x={535} y={46} anchor="middle" bold tone="emerald">
+        PostgreSQL (Heap + ctid)
+      </T>
+      <Panel x={394} y={62} w={282} h={42} tone="zinc" />
+      <T x={535} y={88} anchor="middle" size={12} bold>
+        Heap 8 kB pages hold tuples (unordered)
+      </T>
+      <Panel x={394} y={118} w={282} h={56} tone="emerald" />
+      <T x={535} y={142} anchor="middle" size={12} bold tone="emerald">
+        Every index leaf (incl. PK) → ctid
+      </T>
+      <T x={535} y={162} anchor="middle" size={11} tone="emerald">
+        1 tree descent + heap fetch; non-HOT updates edit all indexes
+      </T>
+    </svg>
+  );
+}
+
+function LockQueue() {
+  return (
+    <svg viewBox="0 0 720 184" className="h-auto w-full min-w-[640px]" role="img" aria-label="ALTER TABLE waiting behind a long SELECT blocks all incoming SELECTs">
+      <Panel x={20} y={28} w={200} h={112} tone="sky" />
+      <T x={120} y={56} anchor="middle" bold tone="sky">
+        1. Long report SELECT
+      </T>
+      <T x={120} y={82} anchor="middle" size={11} tone="sky">
+        holds ACCESS SHARE
+      </T>
+      <T x={120} y={102} anchor="middle" size={11} tone="sky">
+        runs for 45 seconds
+      </T>
+      <Panel x={256} y={28} w={208} h={112} tone="amber" />
+      <T x={360} y={56} anchor="middle" bold tone="amber">
+        2. ALTER TABLE migration
+      </T>
+      <T x={360} y={82} anchor="middle" size={11} tone="amber">
+        wants ACCESS EXCLUSIVE
+      </T>
+      <T x={360} y={102} anchor="middle" size={11} tone="amber">
+        waits in lock queue
+      </T>
+      <Panel x={500} y={28} w={200} h={112} tone="violet" />
+      <T x={600} y={56} anchor="middle" bold>
+        3. All app SELECTs
+      </T>
+      <T x={600} y={82} anchor="middle" size={11}>
+        want ACCESS SHARE
+      </T>
+      <T x={600} y={102} anchor="middle" size={11}>
+        queue BEHIND the ALTER!
+      </T>
+      <T x={360} y={166} anchor="middle" size={11} tone="muted">
+        Requests wait in FIFO order behind conflicting waiters. Set lock_timeout on DDL so the migration fails fast instead of piling up traffic.
+      </T>
+    </svg>
+  );
+}
+
+function WalGroupCommit() {
+  return (
+    <svg viewBox="0 0 720 190" className="h-auto w-full min-w-[640px]" role="img" aria-label="Group commit batches concurrent transactions into a single WAL fsync">
+      <Panel x={20} y={24} w={196} h={38} tone="sky" />
+      <T x={118} y={48} anchor="middle" size={12} bold tone="sky">
+        Tx 101 COMMIT (LSN 1/A0)
+      </T>
+      <Panel x={20} y={72} w={196} h={38} tone="sky" />
+      <T x={118} y={96} anchor="middle" size={12} bold tone="sky">
+        Tx 102 COMMIT (LSN 1/B8)
+      </T>
+      <Panel x={20} y={120} w={196} h={38} tone="sky" />
+      <T x={118} y={144} anchor="middle" size={12} bold tone="sky">
+        Tx 103 COMMIT (LSN 1/D4)
+      </T>
+      <path d="M216 43 L276 91 M216 91 L276 91 M216 139 L276 91" className="stroke-zinc-400" fill="none" strokeWidth={1.5} />
+      <Panel x={276} y={42} w={184} h={98} tone="emerald" />
+      <T x={368} y={74} anchor="middle" bold tone="emerald">
+        WAL buffer flush
+      </T>
+      <T x={368} y={98} anchor="middle" size={12} tone="emerald">
+        1 sequential fsync
+      </T>
+      <T x={368} y={118} anchor="middle" size={11} tone="emerald">
+        flushes up to LSN 1/D4
+      </T>
+      <path d="M460 91 L504 91" className="stroke-emerald-500" strokeWidth={1.5} />
+      <Panel x={504} y={42} w={196} h={98} tone="zinc" />
+      <T x={602} y={74} anchor="middle" bold>
+        All 3 wake up
+      </T>
+      <T x={602} y={98} anchor="middle" size={12} tone="muted">
+        Tx 101, 102, 103 return OK
+      </T>
+      <T x={602} y={118} anchor="middle" size={11} tone="muted">
+        1 disk sync, 3 commits
+      </T>
+      <T x={360} y={176} anchor="middle" size={11} tone="muted">
+        Group commit amortizes fsync latency across concurrent writers without relaxing durability.
+      </T>
+    </svg>
+  );
+}
+
 const DRAW: Record<FigureId, () => ReactNode> = {
   heap: Heap,
   buffer: Buffer,
@@ -601,6 +759,10 @@ const DRAW: Record<FigureId, () => ReactNode> = {
   hot: Hot,
   pool: Pool,
   lsm: Lsm,
+  clock_sweep: ClockSweep,
+  innodb_vs_pg: InnodbVsPg,
+  lock_queue: LockQueue,
+  wal_group_commit: WalGroupCommit,
 };
 
 export function InternalsFigure({ id, caption }: { id: FigureId; caption: string }) {

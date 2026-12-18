@@ -5,7 +5,7 @@ const draw =
 
 export const practicePagesA: DesignPage[] = [
   {
-    n: 26,
+    n: 30,
     slug: "practice-library",
     part: "practice",
     title: "Practice: a lending library",
@@ -71,7 +71,7 @@ CREATE UNIQUE INDEX loans_one_open_per_copy
     ],
   },
   {
-    n: 27,
+    n: 31,
     slug: "practice-school",
     part: "practice",
     title: "Practice: a school grade book",
@@ -141,7 +141,7 @@ CREATE INDEX enrollments_student ON enrollments (student_id);`,
     ],
   },
   {
-    n: 28,
+    n: 32,
     slug: "practice-clinic",
     part: "practice",
     title: "Practice: clinic appointments",
@@ -208,7 +208,7 @@ CREATE INDEX appointments_clinician_day
     ],
   },
   {
-    n: 29,
+    n: 33,
     slug: "practice-restaurant",
     part: "practice",
     title: "Practice: a restaurant floor",
@@ -272,7 +272,7 @@ CREATE INDEX order_lines_order ON order_lines (order_id);`,
     ],
   },
   {
-    n: 30,
+    n: 34,
     slug: "practice-chat",
     part: "practice",
     title: "Practice: a small chat",
@@ -326,10 +326,14 @@ CREATE TABLE messages (
 );
 
 CREATE INDEX messages_conversation
-  ON messages (conversation_id, id);
+  ON messages (conversation_id, id DESC);
 
 CREATE INDEX conversation_members_user
-  ON conversation_members (user_id);`,
+  ON conversation_members (user_id);
+
+-- Keyset page query: newest 50 messages before cursor
+-- SELECT id, author_id, body, created_at FROM messages
+-- WHERE conversation_id = $1 AND id < $cursor_id ORDER BY id DESC LIMIT 50;`,
         text: "Membership is a pure pair, so the primary key is the pair. `last_read_message_id` sits on the membership: one number per person per conversation. A `message_reads` table of every message every member has seen will work and will explode. You can add it later for “who has seen this particular message.” Do not start there.\n\nMessages are append-only at this scope. You do not soft-delete them with Y/N. If you later add “unsend,” that is a `deleted_at` on the message and clients hide the body, because other members may still need the hole in the timeline. Identity ids are ordered, so `(conversation_id, id)` pages the history. That index is equality plus the sort.\n\nWhen this stops fitting one primary — the read is only ever “next page of this channel,” the volume is the story Discord published — the same key becomes a partition key in a wide-column store. You do not start there for a product that also has accounts, uniqueness, and joins.",
       },
     ],

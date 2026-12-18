@@ -5,6 +5,91 @@ const pg = "https://www.postgresql.org/docs/current";
 export const planPages: BookPage[] = [
   {
     n: 10,
+    slug: "query-lifecycle",
+    part: "plans",
+    title: "From SQL text to an executed row",
+    kicker: "Parser, rewriter, cost-based planner, and the Volcano pull loop that actually fetches tuples.",
+    level: "core",
+    sources: [
+      { label: "PostgreSQL planner and optimizer", href: `${pg}/planner-optimizer.html` },
+      { label: "CMU 15-445 query execution & planning", href: "https://15445.courses.cs.cmu.edu/fall2024/schedule.html" },
+    ],
+    blocks: [
+      {
+        type: "p",
+        text: "A SQL query is declarative: you say *what* rows you want, not *how* to read them. Every engine walks four stages between the wire protocol and the bytes in `shared_buffers`.",
+      },
+      {
+        type: "ul",
+        items: [
+          "**Parser & Analyzer**: turns SQL text into a parse tree, resolves table/column names against `pg_class` and `pg_attribute`, and type-checks operators.",
+          "**Rewriter**: expands views and rules before planning.",
+          "**Planner / Optimizer**: enumerates legal physical plans (scan types, join orders, join algorithms), estimates selectivity from `pg_statistic` (**Most Common Values** + equi-depth **histograms** + `correlation`), and picks the lowest-cost tree.",
+          "**Executor**: runs the chosen tree using the **Volcano (iterator) model**, where each node implements `next() -> tuple` pulling one row at a time from its child.",
+        ],
+      },
+      {
+        type: "h",
+        text: "Why the Volcano iterator model explains LIMIT vs Sort",
+      },
+      {
+        type: "py",
+        caption: "Volcano pull execution in Python: Filter and Limit stream row-by-row in O(1) memory, while Sort is a pipeline breaker that must buffer every input row before yielding the first.",
+        code: `def seq_scan(rows):
+    for row in rows:
+        yield row
+
+def filter_node(child, pred):
+    for row in child:
+        if pred(row):
+            yield row
+
+def sort_node(child, key_fn):
+    # Pipeline breaker: drains child completely before yielding 1st row
+    buf = list(child)
+    buf.sort(key=key_fn)
+    yield from buf
+
+def limit_node(child, n):
+    for i, row in enumerate(child):
+        if i >= n:
+            break
+        yield row`,
+      },
+      {
+        type: "h",
+        text: "CTEs (MATERIALIZED vs inlined) and LATERAL",
+      },
+      {
+        type: "sql",
+        caption: "Since PostgreSQL 12, non-recursive CTEs referenced once are inlined so outer WHERE filters push down. Force MATERIALIZED only when an expensive sub-result is reused multiple times.",
+        code: `-- Inlined by default: user_id = 42 pushes into the CTE's index scan
+WITH recent AS (
+  SELECT id, user_id, created_at FROM orders WHERE created_at >= now() - interval '7 days'
+)
+SELECT * FROM recent WHERE user_id = 42;
+
+-- Top-N per group via LATERAL: runs one indexed lookup per customer
+SELECT c.id, latest.id AS order_id, latest.created_at
+FROM customers c
+CROSS JOIN LATERAL (
+  SELECT id, created_at
+  FROM orders o
+  WHERE o.customer_id = c.id
+  ORDER BY o.created_at DESC
+  LIMIT 3
+) latest;`,
+      },
+      {
+        type: "callout",
+        tone: "say",
+        title: "Volcano vs Vectorized engines",
+        text: "OLTP engines like PostgreSQL pull one tuple per `next()` call, which is flexible for point lookups and `LIMIT`. Analytical column stores (ClickHouse, DuckDB) pass batches of 1,024+ column values per call to keep CPU caches and SIMD pipelines full.",
+      },
+    ],
+  },
+  {
+    n: 11,
     slug: "explain",
     part: "plans",
     title: "EXPLAIN (ANALYZE, BUFFERS)",
@@ -49,7 +134,7 @@ Execution Time: 0.2 ms`,
     ],
   },
   {
-    n: 11,
+    n: 12,
     slug: "scans",
     part: "plans",
     title: "Scan nodes",
@@ -83,7 +168,7 @@ Execution Time: 0.2 ms`,
     ],
   },
   {
-    n: 12,
+    n: 13,
     slug: "joins",
     part: "plans",
     title: "Joins, sorts, and hashes",
@@ -105,7 +190,31 @@ Execution Time: 0.2 ms`,
       },
       {
         type: "p",
-        text: "Sort and HashAggregate follow the same rule as the hash join. The operation gets work_mem. That budget is per node, per backend, not a global cap. A query with four hashes, running on fifty connections, can ask for four times fifty times work_mem.",
+        text: "Sort and HashAggregate follow the same rule as the hash join. The operation gets `work_mem`. That budget is per node, per backend, not a global cap. A query with four hashes, running on fifty connections, can ask for four times fifty times `work_mem`.",
+      },
+      {
+        type: "h",
+        text: "What happens when work_mem runs out: Grace Hash Join & External Sort",
+      },
+      {
+        type: "ul",
+        items: [
+          "**Grace Hash Join**: if the build table exceeds `work_mem`, PostgreSQL partitions both inputs by hash into `Batches: N` temporary files on disk, then hash-joins one batch pair at a time. Look for `Batches: 4  Memory Usage: ...` in `EXPLAIN ANALYZE`.",
+          "**Sort methods**: `quicksort Memory` fits in `work_mem`; `top-N heapsort` keeps only the `LIMIT k` smallest/largest rows in `O(k)` RAM; `external merge Disk` spills sorted runs to temp files and multi-way merges them.",
+        ],
+      },
+      {
+        type: "plan",
+        caption: "Real production clues: Sort Method tells you whether RAM sufficed, and OFFSET vs keyset shows why deep pagination dies.",
+        code: `-- Bad: OFFSET 100000 still scans and discards 100,000 rows
+Limit  (actual time=48.2..48.3 rows=50 loops=1)
+  -> Index Scan using orders_created_id_idx on orders
+       (actual time=0.04..44.1 rows=100050 loops=1)
+
+-- Good: keyset seek jumps directly to the cursor in O(log N + 50)
+Limit  (actual time=0.05..0.09 rows=50 loops=1)
+  -> Index Scan using orders_created_id_idx on orders
+       Index Cond: (ROW(created_at, id) < ('2026-12-01'::timestamptz, 991042))`,
       },
       {
         type: "sql",
@@ -125,7 +234,7 @@ WHERE o.user_id = $1
     ],
   },
   {
-    n: 13,
+    n: 14,
     slug: "orm-under-load",
     part: "plans",
     title: "The ORM query under load",

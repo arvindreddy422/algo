@@ -25,14 +25,8 @@ import {
   Shapes,
   Network,
   Compass,
-  KeyRound,
-  ShieldCheck,
-  Gauge,
-  Archive,
-  Building2,
-  ListChecks,
+  Server,
 } from "lucide-react";
-import { goLevels } from "@/lib/golang/catalog";
 import { PARTS as dbDesignParts } from "@/lib/db-design/outline";
 
 export type NavBadge = "dsa-review" | "sql-review";
@@ -42,6 +36,7 @@ export type NavItem = {
   href: string;
   icon: LucideIcon;
   badge?: NavBadge;
+  adminOnly?: boolean;
   isActive?: (pathname: string) => boolean;
 };
 
@@ -51,22 +46,9 @@ export type NavGroup = {
   adminOnly?: boolean;
 };
 
-const dbDesignIcon: Record<(typeof dbDesignParts)[number]["id"], LucideIcon> = {
-  method: Compass,
-  model: Boxes,
-  identity: KeyRound,
-  integrity: ShieldCheck,
-  indexes: Gauge,
-  lifetime: Archive,
-  patterns: Shapes,
-  systems: Building2,
-  rules: ListChecks,
-  practice: PenLine,
-};
-
 export const navGroups: NavGroup[] = [
   {
-    label: "Algorithms",
+    label: "DSA",
     adminOnly: true,
     items: [
       { name: "Dashboard", href: "/", icon: Home, isActive: (pathname) => pathname === "/" },
@@ -78,51 +60,81 @@ export const navGroups: NavGroup[] = [
   },
   {
     label: "Databases",
-    adminOnly: true,
     items: [
       {
         name: "SQL Practice",
         href: "/sql",
         icon: Database,
+        adminOnly: true,
         isActive: (pathname) => pathname === "/sql" || pathname.startsWith("/sql/problem") || pathname === "/sql/prerequisites",
       },
-      { name: "SQL Review", href: "/sql/review", icon: RotateCcw, badge: "sql-review", isActive: (pathname) => pathname.startsWith("/sql/review") },
-      { name: "SQL Bookmarks", href: "/sql/bookmarks", icon: Bookmark, isActive: (pathname) => pathname.startsWith("/sql/bookmarks") },
-      { name: "SQL Completed", href: "/sql/completed", icon: CheckCircle, isActive: (pathname) => pathname.startsWith("/sql/completed") },
-    ],
-  },
-  {
-    label: "Go",
-    items: [
-      { name: "Path", href: "/golang", icon: Code, isActive: (pathname) => pathname === "/golang" },
-      ...goLevels.map((level) => ({
-        name: `${level.n} ${level.short}`,
-        href: `/golang/${level.slug}`,
-        icon: level.icon,
-      })),
-    ],
-  },
-  {
-    label: "Cheat sheets",
-    items: [
       {
-        name: "Go cheat sheet",
-        href: "/cheatsheets/go",
-        icon: ScrollText,
-        isActive: (pathname) => pathname.startsWith("/cheatsheets/go"),
+        name: "SQL Review",
+        href: "/sql/review",
+        icon: RotateCcw,
+        badge: "sql-review",
+        adminOnly: true,
+        isActive: (pathname) => pathname.startsWith("/sql/review"),
       },
-      { name: "Git cheat sheet", href: "/cheatsheets/git", icon: GitBranch },
-      { name: "Bash cheat sheet", href: "/cheatsheets/bash", icon: SquareTerminal },
-      { name: "SQL cheat sheet", href: "/cheatsheets/sql", icon: Table2 },
-      { name: "PostgreSQL cheat sheet", href: "/cheatsheets/postgresql", icon: DatabaseZap },
       {
-        name: "LLD cheat sheet",
+        name: "SQL Bookmarks",
+        href: "/sql/bookmarks",
+        icon: Bookmark,
+        adminOnly: true,
+        isActive: (pathname) => pathname.startsWith("/sql/bookmarks"),
+      },
+      {
+        name: "SQL Completed",
+        href: "/sql/completed",
+        icon: CheckCircle,
+        adminOnly: true,
+        isActive: (pathname) => pathname.startsWith("/sql/completed"),
+      },
+      {
+        name: "DB Design",
+        href: "/db-design",
+        icon: Compass,
+        isActive: (pathname) =>
+          pathname === "/db-design" || dbDesignParts.some((part) => part.slugs.some((slug) => pathname === `/db-design/${slug}`)),
+      },
+      {
+        name: "Database Internals",
+        href: "/internals",
+        icon: BookOpen,
+        isActive: (pathname) => pathname.startsWith("/internals"),
+      },
+      {
+        name: "Database Interviews",
+        href: "/interview/databases",
+        icon: MessagesSquare,
+        isActive: (pathname) => pathname.startsWith("/interview/databases"),
+      },
+      { name: "SQL Cheat Sheet", href: "/cheatsheets/sql", icon: Table2 },
+      { name: "PostgreSQL Cheat Sheet", href: "/cheatsheets/postgresql", icon: DatabaseZap },
+    ],
+  },
+  {
+    label: "LLD & Machine Coding",
+    items: [
+      {
+        name: "LLD Study Book",
+        href: "/lld",
+        icon: Shapes,
+        isActive: (pathname) => pathname === "/lld" || pathname.startsWith("/lld/"),
+      },
+      {
+        name: "Python LLD Cheat Sheet",
         href: "/cheatsheets/lld",
         icon: Boxes,
         isActive: (pathname) => pathname.startsWith("/cheatsheets/lld"),
       },
+    ],
+  },
+  {
+    label: "HLD & System Design",
+    items: [
       {
-        name: "System Design cheat sheet",
+        name: "System Design & HLD",
         href: "/cheatsheets/system-design",
         icon: Network,
         isActive: (pathname) => pathname.startsWith("/cheatsheets/system-design"),
@@ -130,77 +142,56 @@ export const navGroups: NavGroup[] = [
     ],
   },
   {
-    label: "Reference",
-    adminOnly: true,
-    items: [
-      { name: "PDF Notes", href: "/pdfs", icon: FileText, isActive: (pathname) => pathname.startsWith("/pdfs") },
-    ],
-  },
-  {
-    label: "Interview",
+    label: "Golang",
     items: [
       {
-        name: "Tracks",
-        href: "/interview",
-        icon: MessagesSquare,
-        isActive: (pathname) => pathname === "/interview",
+        name: "Go Study Path",
+        href: "/golang",
+        icon: Code,
+        isActive: (pathname) => pathname === "/golang" || pathname.startsWith("/golang/"),
       },
       {
-        name: "Golang",
+        name: "Go Interview Bank",
         href: "/interview/golang",
         icon: Code2,
         isActive: (pathname) => pathname.startsWith("/interview/golang"),
       },
       {
-        name: "Database interviews",
-        href: "/interview/databases",
-        icon: Database,
-        isActive: (pathname) => pathname.startsWith("/interview/databases"),
-      },
-      {
-        name: "Database internals",
-        href: "/internals",
-        icon: BookOpen,
-        isActive: (pathname) => pathname.startsWith("/internals"),
-      },
-      {
-        name: "Low-level design",
-        href: "/lld",
-        icon: Shapes,
-        isActive: (pathname) => pathname === "/lld" || pathname.startsWith("/lld/"),
+        name: "Go Cheat Sheet",
+        href: "/cheatsheets/go",
+        icon: ScrollText,
+        isActive: (pathname) => pathname.startsWith("/cheatsheets/go"),
       },
     ],
   },
   {
-    label: "DB Design",
+    label: "Infra & Daily Craft",
     items: [
       {
-        name: "Book",
-        href: "/db-design",
-        icon: BookOpen,
-        isActive: (pathname) => pathname === "/db-design",
+        name: "Infra & Production",
+        href: "/cheatsheets/infra",
+        icon: Server,
+        isActive: (pathname) => pathname.startsWith("/cheatsheets/infra"),
       },
-      ...dbDesignParts.map((part) => ({
-        name: part.short,
-        href: `/db-design/${part.slugs[0]}`,
-        icon: dbDesignIcon[part.id],
-        isActive: (pathname: string) => part.slugs.some((slug) => pathname === `/db-design/${slug}`),
-      })),
+      { name: "Linux & Bash", href: "/cheatsheets/bash", icon: SquareTerminal },
+      { name: "Git", href: "/cheatsheets/git", icon: GitBranch },
     ],
   },
   {
-    label: "Practice Hub",
+    label: "Practice & Productivity",
     items: [
+      {
+        name: "Interview Tracks",
+        href: "/interview",
+        icon: MessagesSquare,
+        isActive: (pathname) => pathname === "/interview",
+      },
       { name: "Whiteboard", href: "/whiteboard", icon: PenLine, isActive: (pathname) => pathname.startsWith("/whiteboard") },
-    ],
-  },
-  {
-    label: "Productivity",
-    items: [
       { name: "Daily", href: "/daily", icon: NotebookPen, isActive: (pathname) => pathname.startsWith("/daily") },
       { name: "Notes", href: "/notes", icon: Library, isActive: (pathname) => pathname.startsWith("/notes") },
       { name: "Imp", href: "/imp", icon: Link2, isActive: (pathname) => pathname.startsWith("/imp") },
       { name: "21 Days", href: "/plan", icon: CalendarCheck, isActive: (pathname) => pathname.startsWith("/plan") },
+      { name: "PDF Notes", href: "/pdfs", icon: FileText, adminOnly: true, isActive: (pathname) => pathname.startsWith("/pdfs") },
     ],
   },
 ];

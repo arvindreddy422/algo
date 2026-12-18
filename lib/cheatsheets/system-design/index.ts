@@ -2,6 +2,7 @@ import type { CheatSheet } from "@/lib/cheatsheets/types";
 import { systemDesignSectionsPart1 } from "@/lib/cheatsheets/system-design/part1";
 import { systemDesignSectionsPart2 } from "@/lib/cheatsheets/system-design/part2";
 import { systemDesignSectionsPart3 } from "@/lib/cheatsheets/system-design/part3";
+import { systemDesignSectionsPart4 } from "@/lib/cheatsheets/system-design/part4";
 
 export const systemDesignSheet: CheatSheet = {
   slug: "system-design",
@@ -13,5 +14,6 @@ export const systemDesignSheet: CheatSheet = {
     ...systemDesignSectionsPart1,
     ...systemDesignSectionsPart2,
     ...systemDesignSectionsPart3,
+    ...systemDesignSectionsPart4,
   ],
 };

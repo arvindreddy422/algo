@@ -25,7 +25,8 @@ export default function LldCoverPage() {
         <p className="max-w-[68ch] text-[15px] leading-6 text-zinc-600 dark:text-zinc-300">
           One page at a time. The language is Python. The order is the one the public problem lists share: how a round
           is graded, objects and SOLID, the patterns a requirement forces, then the systems from a parking lot and a
-          cache up through seats, splitwise, a rate limiter, and a ride. The last pages are the scorecard and a blank-file mock.
+          cache up through seats, splitwise, a rate limiter, a ride, a pub/sub broker, and a task scheduler. The last
+          pages are the scorecard and a blank-file mock.
         </p>
         <div className="flex flex-wrap gap-2">
           <Link

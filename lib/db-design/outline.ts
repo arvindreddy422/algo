@@ -39,13 +39,13 @@ export const PARTS = [
     id: "patterns",
     title: "Patterns you will meet again",
     short: "Patterns",
-    slugs: ["orders", "stock", "shapes", "tenants"],
+    slugs: ["orders", "stock", "shapes", "polymorphism-and-json", "outbox-and-queues", "tenants"],
   },
   {
     id: "systems",
     title: "From a small system to a large one",
     short: "Small to large",
-    slugs: ["three-systems", "which-database"],
+    slugs: ["three-systems", "which-database", "partitioning-and-sharding", "zero-downtime-migrations"],
   },
   {
     id: "rules",
@@ -68,6 +68,9 @@ export const PARTS = [
       "practice-expenses",
       "practice-desk",
       "practice-billing",
+      "practice-ledger",
+      "practice-rbac",
+      "practice-feed",
     ],
   },
 ] as const;

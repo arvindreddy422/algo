@@ -2,7 +2,7 @@ import type { LldPage } from "./types";
 
 export const roomPages: LldPage[] = [
   {
-    n: 32,
+    n: 37,
     slug: "score",
     part: "room",
     title: "What they score",
@@ -49,7 +49,7 @@ export const roomPages: LldPage[] = [
     ],
   },
   {
-    n: 33,
+    n: 38,
     slug: "extend",
     part: "room",
     title: "The extension is the real test",
@@ -83,7 +83,7 @@ export const roomPages: LldPage[] = [
     ],
   },
   {
-    n: 34,
+    n: 39,
     slug: "blank-room",
     part: "room",
     title: "A blank file",
@@ -94,7 +94,7 @@ export const roomPages: LldPage[] = [
       {
         type: "ul",
         items: [
-          "Minute 0. Pick a prompt you have not redrawn this week. Parking, seats, splitwise, the cache, or the ride.",
+          "Minute 0. Pick a prompt you have not redrawn this week. Parking, seats, splitwise, LFU cache, rate limiter, pub/sub broker, or task scheduler.",
           "Minute 5. Actors, five requirements, two skips, the rule you are least sure of.",
           "Minute 12. Classes and lifetimes. At most two patterns, each with the requirement that forced it.",
           "Minute 15. One sequence, out loud.",

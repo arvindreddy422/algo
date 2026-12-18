@@ -174,20 +174,28 @@ CREATE UNIQUE INDEX users_email_live
       },
       {
         type: "sql",
-        caption: "A reversal is a new row. The original stays. Summing the entries is the balance.",
-        code: `CREATE TABLE ledger_entries (
+        caption: "Double-entry ledger: each journal entry balances debits and credits across two or more ledger lines. Reversals append a new journal entry rather than mutating history.",
+        code: `CREATE TABLE journal_entries (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  idempotency_key text NOT NULL UNIQUE,
+  description text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE ledger_lines (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  journal_entry_id bigint NOT NULL REFERENCES journal_entries (id),
   account_id bigint NOT NULL REFERENCES accounts (id),
   side text NOT NULL CHECK (side IN ('debit', 'credit')),
   amount_cents bigint NOT NULL CHECK (amount_cents > 0),
-  currency char(3) NOT NULL,
-  idempotency_key text NOT NULL UNIQUE,
-  created_at timestamptz NOT NULL DEFAULT now()
-);`,
+  currency char(3) NOT NULL
+);
+
+CREATE INDEX ledger_lines_account ON ledger_lines (account_id, id);`,
       },
       {
         type: "p",
-        text: "The unique `idempotency_key` is part of this design. A client retries a payment because the network blinked. Without the unique key, you insert a second movement and the account is wrong in a way that looks like a successful request. With it, the second insert fails or returns the original row, and the movement happens once. Keys have a retention window. They are not forever, and they are not a soft delete of the payment.",
+        text: "The unique `idempotency_key` is part of this design. A client retries a payment because the network blinked. Without the unique key, you insert a second movement and the account is wrong in a way that looks like a successful request. With it, `INSERT ... ON CONFLICT (idempotency_key) DO NOTHING` returns zero rows so you load and return the original journal entry, and the movement happens once. Keys have a retention window. They are not forever, and they are not a soft delete of the payment.",
       },
       {
         type: "callout",

@@ -38,12 +38,42 @@ function CopyButton({ code }: { code: string }) {
   );
 }
 
+function Rich({ text }: { text: string }) {
+  const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
+  return parts.map((part, index) => {
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code
+          key={index}
+          className="rounded bg-stone-100 px-1 py-0.5 font-mono text-[0.9em] text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={index} className="font-semibold text-zinc-950 dark:text-white">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return <span key={index}>{part}</span>;
+  });
+}
+
 function ProseCard({ snippet }: { snippet: RenderedSnippet }) {
   return (
     <div className="rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3.5 dark:border-zinc-800 dark:bg-zinc-900/50">
       <p className="text-sm font-semibold text-zinc-950 dark:text-zinc-100">{snippet.title}</p>
-      <p className="mt-1.5 whitespace-pre-wrap text-[14.5px] leading-7 text-zinc-700 dark:text-zinc-300">{snippet.code}</p>
-      {snippet.note ? <p className="mt-2 text-xs leading-5 text-stone-500 dark:text-zinc-400">{snippet.note}</p> : null}
+      <p className="mt-1.5 whitespace-pre-wrap text-[14.5px] leading-7 text-zinc-700 dark:text-zinc-300">
+        <Rich text={snippet.code} />
+      </p>
+      {snippet.note ? (
+        <p className="mt-2 text-xs leading-5 text-stone-500 dark:text-zinc-400">
+          <Rich text={snippet.note} />
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -68,19 +98,26 @@ function CodeCard({ snippet }: { snippet: RenderedSnippet }) {
       </div>
       {snippet.desc ? (
         <p className="border-b border-stone-100 px-3 py-2 text-[13px] leading-6 text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
-          {snippet.desc}
+          <Rich text={snippet.desc} />
         </p>
       ) : null}
       {snippet.warn ? (
         <p className="flex items-start gap-2 border-b border-rose-100 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300">
           <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          {snippet.warn}
+          <span>
+            <Rich text={snippet.warn} />
+          </span>
         </p>
       ) : null}
       <div className="cs-code max-w-full overflow-x-auto" dangerouslySetInnerHTML={{ __html: snippet.html }} />
+      {snippet.output ? (
+        <pre className="border-t border-stone-100 bg-stone-50 px-3 py-2 font-mono text-xs leading-5 text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
+          {snippet.output}
+        </pre>
+      ) : null}
       {snippet.note ? (
         <p className="border-t border-stone-100 px-3 py-2 text-xs leading-5 text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
-          {snippet.note}
+          <Rich text={snippet.note} />
         </p>
       ) : null}
     </div>
@@ -123,7 +160,7 @@ function ReferenceTable({ table }: { table: RefTable }) {
                       cellIndex === 0 && "font-medium text-zinc-950 dark:text-zinc-100"
                     )}
                   >
-                    {cell}
+                    <Rich text={cell} />
                   </td>
                 ))}
               </tr>
@@ -238,16 +275,20 @@ export function LldSheetView({ sections }: { sections: RenderedSection[] }) {
                   </span>
                 ) : null}
               </h2>
-              {section.intro ? <p className="max-w-3xl text-[15px] leading-7 text-zinc-600 dark:text-zinc-400">{section.intro}</p> : null}
+              {section.intro ? (
+                <p className="max-w-3xl text-[15px] leading-7 text-zinc-600 dark:text-zinc-400">
+                  <Rich text={section.intro} />
+                </p>
+              ) : null}
 
               {section.groups.map((group) => (
                 <div key={group.title} className="space-y-3">
                   <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-stone-500 dark:text-zinc-400">{group.title}</h3>
-                  {group.snippets.map((snippet) =>
+                  {group.snippets.map((snippet, snippetIndex) =>
                     snippet.lang === "plaintext" ? (
-                      <ProseCard key={snippet.title + snippet.code.slice(0, 24)} snippet={snippet} />
+                      <ProseCard key={`${snippet.title}-${snippetIndex}`} snippet={snippet} />
                     ) : (
-                      <CodeCard key={snippet.title + snippet.code.slice(0, 24)} snippet={snippet} />
+                      <CodeCard key={`${snippet.title}-${snippetIndex}`} snippet={snippet} />
                     )
                   )}
                   {group.tables.map((table, index) => (

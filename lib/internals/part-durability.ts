@@ -4,7 +4,7 @@ const pg = "https://www.postgresql.org/docs/current";
 
 export const durabilityPages: BookPage[] = [
   {
-    n: 20,
+    n: 21,
     slug: "wal",
     part: "durability",
     title: "The write-ahead log",
@@ -35,10 +35,23 @@ export const durabilityPages: BookPage[] = [
         title: "SDE-2 sentence",
         text: "The commit record hits the WAL and is flushed. Data pages are written later. After a crash, redo replays the log from the last checkpoint. Uncommitted transactions are simply not marked committed.",
       },
+      {
+        type: "h",
+        text: "Group Commit and LSNs (Log Sequence Numbers)",
+      },
+      {
+        type: "p",
+        text: "An **LSN** is a 64-bit byte offset into the WAL stream (printed like `0/1A4B200`). Every heap page header stores `pd_lsn`—the LSN of the last WAL record that modified that page—so recovery skips records already reflected on disk, and checkpoints know what must be flushed first (the WAL rule: the WAL record for a dirty page must reach disk *before* the dirty page itself!).",
+      },
+      {
+        type: "figure",
+        id: "wal_group_commit",
+        caption: "Calling fsync() once per transaction caps throughput at disk sync latency (~0.2–2 ms). Group commit flushes the WAL buffer once for all concurrent transactions queued at that instant.",
+      },
     ],
   },
   {
-    n: 21,
+    n: 22,
     slug: "recovery",
     part: "durability",
     title: "Checkpoints and crash recovery",
@@ -71,7 +84,7 @@ export const durabilityPages: BookPage[] = [
     ],
   },
   {
-    n: 22,
+    n: 23,
     slug: "vacuum-and-hot",
     part: "durability",
     title: "VACUUM, bloat, and HOT",
@@ -100,10 +113,23 @@ export const durabilityPages: BookPage[] = [
           "A transaction left idle keeps its snapshot. Vacuum cannot remove tuples that snapshot might still read. The open transaction is the leak, and the table growth is the symptom.",
         ],
       },
+      {
+        type: "sql",
+        caption: "Production vacuum & HOT health check: inspect dead tuple backlog, HOT update ratio, and autovacuum cadence.",
+        code: `SELECT relname,
+       n_live_tup,
+       n_dead_tup,
+       round(100.0 * n_tup_hot_upd / NULLIF(n_tup_upd, 0), 1) AS hot_pct,
+       last_autovacuum,
+       last_autoanalyze
+FROM pg_stat_user_tables
+ORDER BY n_dead_tup DESC
+LIMIT 10;`,
+      },
     ],
   },
   {
-    n: 23,
+    n: 24,
     slug: "freeze-and-toast",
     part: "durability",
     title: "Freezing and TOAST",
@@ -141,6 +167,17 @@ export const durabilityPages: BookPage[] = [
         tone: "say",
         title: "SDE-3 sentence",
         text: "Freeze is what keeps a 32-bit xid from wrapping into the future. TOAST is what keeps a large attribute off the main page so the rest of the row stays cheap to scan.",
+      },
+      {
+        type: "sql",
+        caption: "Check transaction-ID wraparound headroom per database and table (Postgres forces shutdown at 2B age; autovacuum_freeze_max_age defaults to 200M).",
+        code: `SELECT relname,
+       age(relfrozenxid) AS xid_age,
+       pg_size_pretty(pg_total_relation_size(oid)) AS total_size
+FROM pg_class
+WHERE relkind IN ('r', 'm')
+ORDER BY age(relfrozenxid) DESC
+LIMIT 10;`,
       },
     ],
   },

@@ -136,41 +136,80 @@ class Seat(Enum):
       tables: [
         {
         title: "Interview use",
-        columns: ["Python", "Interview use"],
+        columns: ["Python", "Daily & interview use"],
         rows: [
-          ["abc.ABC", "abstract class. Subclasses must implement the method."],
-          ["@abstractmethod", "the method the child owes"],
-          ["@property", "read-only view of a hidden field"],
-          ["@classmethod", "another constructor, such as User.guest"],
-          ["super()", "call the parent initializer, then add fields"],
-          ["Protocol", "structural interface. If it has the method, it fits."],
-          ["dataclass", "a class that is mostly fields. Fine for a Ticket."],
-          ["composition", "a field of another object. Prefer this to a deep tree."]
+          ["`abc.ABC` + `@abstractmethod`", "Abstract base class when subclasses share real state or base behavior."],
+          ["`typing.Protocol`", "Structural interface (duck typing). Preferred over ABC for test fakes and decoupled dependencies."],
+          ["`@dataclass(frozen=True, slots=True)`", "Immutable Value Object (`Money`, `Location`, `TimeRange`). Hashable for dict/set keys; lower RAM."],
+          ["`field(default_factory=list)`", "Mandatory for mutable dataclass fields (`list`, `dict`, `set`) so instances never share state."],
+          ["`enum.Enum` / `IntEnum`", "Closed set of states (`SeatStatus`) or ordered sizes (`Size.BIKE < Size.CAR`)."],
+          ["`@property`", "Read-only view of an encapsulated `_field` while keeping mutation behind validated methods."],
+          ["`@classmethod`", "Alternate constructors (`User.guest()`, `Money.zero('USD')`)."],
+          ["`@contextmanager`", "Clean `__enter__`/`__exit__` resource, lock, or timing scopes in daily Python."],
         ],
       }
       ]
     },
     {
-      title: "Encapsulation",
+      title: "Encapsulation, Value Objects & Dunders",
       snippets: [
-        { title: "Wallet", code: `class Wallet:
-    # encapsulation: the balance changes only through methods
-    def __init__(self):
+        { title: "Money & Wallet", code: `from dataclasses import dataclass
+
+@dataclass(frozen=True, slots=True)
+class Money:
+    cents: int
+    currency: str = "USD"
+
+    def __post_init__(self) -> None:
+        if self.cents < 0:
+            raise ValueError("negative money")
+
+    def __add__(self, other: "Money") -> "Money":
+        if self.currency != other.currency:
+            raise ValueError("currency mismatch")
+        return Money(self.cents + other.cents, self.currency)
+
+class Wallet:
+    def __init__(self) -> None:
         self._cents = 0
 
     @property
-    def cents(self):
+    def cents(self) -> int:
         return self._cents
 
-    def deposit(self, cents):
+    def deposit(self, cents: int) -> None:
         if cents <= 0:
-            raise ValueError("positive cents")
+            raise ValueError("positive cents required")
         self._cents += cents
 
-    def withdraw(self, cents):
+    def withdraw(self, cents: int) -> None:
         if cents <= 0 or cents > self._cents:
             raise ValueError("bad withdraw")
-        self._cents -= cents`, lang: "python", desc: "The balance changes only inside Wallet. Callers read cents. They do not assign the field." }
+        self._cents -= cents`, lang: "python", desc: "Money is an immutable Value Object (integer cents + currency check). Wallet is an Entity guarding invariants inside methods.", note: "Never store money as binary `float` (`0.1 + 0.2 != 0.3`). Use integer minor units (`cents`) or `decimal.Decimal`." },
+        { title: "Mutable default trap & __lt__ / __eq__", code: `from dataclasses import dataclass, field
+
+@dataclass(order=True)
+class PriorityJob:
+    priority: int
+    seq: int
+    tags: list[str] = field(default_factory=list, compare=False)
+
+# BAD in plain classes: def __init__(self, items=[]): ... (shared across instances!)
+# GOOD:
+class Bag:
+    def __init__(self, items: list[str] | None = None) -> None:
+        self.items = list(items) if items is not None else []`, lang: "python", desc: "`order=True` generates `__lt__` for `heapq`; `compare=False` skips non-key fields; `field(default_factory=list)` prevents shared mutable defaults." },
+        { title: "Context manager & Domain exceptions", code: `from contextlib import contextmanager
+import threading
+
+class DomainError(Exception): pass
+class LotFull(DomainError): pass
+
+@contextmanager
+def acquire_both(lock_a: threading.Lock, lock_b: threading.Lock):
+    first, second = (lock_a, lock_b) if id(lock_a) < id(lock_b) else (lock_b, lock_a)
+    with first, second:
+        yield`, lang: "python", desc: "Domain exceptions separate business rejections (`LotFull`) from bugs (`ValueError`). `@contextmanager` makes multi-lock or resource cleanup safe with `with`." }
       ]
     },
     {
@@ -252,75 +291,107 @@ class Seat(Enum):
     intro: "Five names. Each one is a reason a follow-up requirement hurts or does not. If you cannot point at the class that would change, you have not applied the principle.",
     groups: [
     {
-      title: "S \u00b7 Single responsibility / O preview",
+      title: "S · Single responsibility & O · Open-closed",
       snippets: [
-        { title: "NoOff", code: `class NoOff:
-    def price(self, amount):
-        return amount`, lang: "python" },
-        { title: "PercentOff", code: `class PercentOff:
-    # strategy: a new coupon is a new class, not a new branch
-    def __init__(self, percent):
+        { title: "PricingPolicy + Cart (Violation -> Fix)", code: `from typing import Protocol
+
+# BAD: new promos force edits inside Cart.total()
+class BadCart:
+    def total(self, amount: int, promo: str) -> int:
+        if promo == "NONE": return amount
+        if promo == "10PCT": return amount * 90 // 100
+        raise ValueError(promo)
+
+# GOOD: Cart is closed to modification, open to new PricingPolicy classes
+class PricingPolicy(Protocol):
+    def price(self, amount: int) -> int: ...
+
+class NoOff:
+    def price(self, amount: int) -> int:
+        return amount
+
+class PercentOff:
+    def __init__(self, percent: int) -> None:
         self.percent = percent
 
-    def price(self, amount):
-        return amount * (100 - self.percent) / 100`, lang: "python", desc: "A new coupon is a new class, not a new branch." },
-        { title: "Cart", code: `class Cart:
-    def __init__(self, pricing):
+    def price(self, amount: int) -> int:
+        return amount * (100 - self.percent) // 100
+
+class Cart:
+    def __init__(self, pricing: PricingPolicy) -> None:
         self.pricing = pricing
 
-    def total(self, amount):
-        return self.pricing.price(amount)`, lang: "python", desc: "Cart prices through a strategy. Cart stays closed to new coupons." }
+    def total(self, amount: int) -> int:
+        return self.pricing.price(amount)`, lang: "python", desc: "Cart delegates pricing to a `PricingPolicy` `Protocol`. A new coupon adds a class without touching `Cart`." }
       ]
     },
     {
-      title: "L \u00b7 Liskov substitution",
+      title: "L · Liskov substitution",
       snippets: [
-        { title: "Rect", code: `class Rect:
-    # LSP: width and height are independent
-    def __init__(self, w, h):
-        self.w = w
-        self.h = h
+        { title: "Shape Protocol (why Square fails Rect)", code: `from typing import Protocol
 
-    def area(self):
-        return self.w * self.h`, lang: "python", desc: "width and height are independent" },
-        { title: "widen", code: `def widen(rect, dw):
-    rect.w += dw
-    return rect.area()`, lang: "python", note: "A Square that sets height whenever width changes cannot replace a Rect." }
+# BAD: inheriting Square(Rect) where set_w() mutates height breaks widen(rect)
+# GOOD: separate immutable shapes implementing a shared Shape Protocol
+class Shape(Protocol):
+    def area(self) -> int: ...
+
+class Rect:
+    def __init__(self, w: int, h: int) -> None:
+        self.w, self.h = w, h
+    def area(self) -> int:
+        return self.w * self.h
+
+class Square:
+    def __init__(self, side: int) -> None:
+        self.side = side
+    def area(self) -> int:
+        return self.side * self.side`, lang: "python", note: "If a caller assumes `w` and `h` mutate independently, `Square` cannot replace `Rect`. Share `area()` via `Shape` instead." }
       ]
     },
     {
-      title: "I \u00b7 Interface segregation",
+      title: "I · Interface segregation",
       snippets: [
-        { title: "Printer", code: `class Printer(ABC):
-    @abstractmethod
-    def print_doc(self, doc):
-        raise NotImplementedError`, lang: "python" },
-        { title: "Scanner", code: `class Scanner(ABC):
-    @abstractmethod
-    def scan(self):
-        raise NotImplementedError`, lang: "python" },
-        { title: "InkPrinter", code: `class InkPrinter(Printer):
-    # ISP: this machine does not pretend to scan
-    def print_doc(self, doc):
-        return "printed:" + doc`, lang: "python", desc: "This machine does not pretend to scan." }
+        { title: "Printer & Scanner Protocols", code: `from typing import Protocol
+
+class Printer(Protocol):
+    def print_doc(self, doc: str) -> str: ...
+
+class Scanner(Protocol):
+    def scan(self) -> str: ...
+
+class InkPrinter:
+    # ISP: only implements print_doc, never forced to stub scan()
+    def print_doc(self, doc: str) -> str:
+        return f"printed:{doc}"`, lang: "python", desc: "Split fat interfaces so classes never raise `NotImplementedError` on unused methods." }
       ]
     },
     {
-      title: "D \u00b7 Dependency inversion",
+      title: "D · Dependency inversion",
       snippets: [
-        { title: "Checkout", code: `class Checkout:
-    # DIP: Checkout knows Payment.charge, not a vendor class
-    def __init__(self, payment):
+        { title: "Checkout + PaymentGateway + FakePayment", code: `from typing import Protocol
+
+class PaymentGateway(Protocol):
+    def charge(self, amount: int) -> str: ...
+
+class Checkout:
+    # DIP: policy depends on the Protocol, injected at construction
+    def __init__(self, payment: PaymentGateway) -> None:
         self.payment = payment
 
-    def buy(self, amount):
-        return self.payment.charge(amount)`, lang: "python", desc: "Checkout knows Payment.charge, not a vendor class." },
-        { title: "CashPayment", code: `class CashPayment:
-    def charge(self, amount):
-        return "cash:" + str(amount)`, lang: "python" },
-        { title: "CardPayment", code: `class CardPayment:
-    def charge(self, amount):
-        return "card:" + str(amount)`, lang: "python" }
+    def buy(self, amount: int) -> str:
+        return self.payment.charge(amount)
+
+class CardPayment:
+    def charge(self, amount: int) -> str:
+        return f"card:{amount}"
+
+class FakePayment:
+    def __init__(self) -> None:
+        self.charged: list[int] = []
+
+    def charge(self, amount: int) -> str:
+        self.charged.append(amount)
+        return f"fake:{amount}"`, lang: "python", desc: "High-level `Checkout` never imports `Stripe` or `CardPayment`. Production injects `CardPayment`; tests inject `FakePayment`." }
       ]
     }
     ],

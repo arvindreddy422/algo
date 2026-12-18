@@ -3,7 +3,7 @@ import { CommandSheet } from "@/components/cheatsheet/CommandSheet";
 import { bashSheet } from "@/lib/cheatsheets/bash";
 
 export const metadata: Metadata = {
-  title: "Bash Cheat Sheet | DSA Coach",
+  title: "Linux & Bash Cheat Sheet | DSA Coach",
   description: bashSheet.subtitle,
 };
 

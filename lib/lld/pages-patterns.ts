@@ -50,6 +50,11 @@ export const patternPages: LldPage[] = [
         text: "Behavior changes with the lifecycle. The current state object returns the next state. Illegal presses do not leak into a pile of booleans on the door.",
       },
       {
+        type: "figure",
+        id: "state",
+        caption: "State pattern: each state class implements only the valid actions for that lifecycle step and rejects invalid ones explicitly.",
+      },
+      {
         type: "py",
         caption: "press is the only event. A vending machine grows insert, select, and refund on each state. A trip grows assigned, ongoing, and done.",
         code: `class Closed:
@@ -94,16 +99,29 @@ class Door:
       },
       {
         type: "py",
-        caption: "list(self.subs) so a listener can unsubscribe during publish without skipping the next one.",
-        code: `class EventBus:
-    def __init__(self):
-        self.subs = []
+        caption: "Thread-safe typed EventBus with unsubscribe support and list() snapshotting during publish.",
+        code: `import threading
+from collections import defaultdict
+from typing import Callable
 
-    def subscribe(self, fn):
-        self.subs.append(fn)
+class EventBus:
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._subs: dict[str, list[Callable[[object], None]]] = defaultdict(list)
 
-    def publish(self, msg):
-        for fn in list(self.subs):
+    def subscribe(self, topic: str, fn: Callable[[object], None]) -> Callable[[], None]:
+        with self._lock:
+            self._subs[topic].append(fn)
+        def unsubscribe() -> None:
+            with self._lock:
+                if fn in self._subs[topic]:
+                    self._subs[topic].remove(fn)
+        return unsubscribe
+
+    def publish(self, topic: str, msg: object) -> None:
+        with self._lock:
+            listeners = list(self._subs.get(topic, ()))
+        for fn in listeners:
             fn(msg)`,
       },
       {
@@ -203,22 +221,80 @@ class QueryBuilder:
         ],
       },
       {
+        type: "h",
+        text: "Runnable code for Command, Chain of Responsibility, and Adapter",
+      },
+      {
         type: "py",
-        caption: "Decorator wraps. TimedNote and SignedNote combine without a subclass for each pair. Command makes the edit an object so undo is a stack.",
-        code: `class PlainNote:
-    def __init__(self, text):
-        self.text = text
+        caption: "Decorator composes wrappers; Command makes mutations undoable; Chain of Responsibility passes a request along handlers (ATM cash dispenser, HTTP middleware).",
+        code: `from abc import ABC, abstractmethod
+from typing import Protocol
 
-    def render(self):
+# 1. Decorator: combine behaviors without subclass explosion
+class TextRender(Protocol):
+    def render(self) -> str: ...
+
+class PlainNote:
+    def __init__(self, text: str) -> None:
+        self.text = text
+    def render(self) -> str:
         return self.text
 
 class TimedNote:
-    def __init__(self, inner, clock):
-        self.inner = inner
-        self.clock = clock
+    def __init__(self, inner: TextRender, stamp: str) -> None:
+        self.inner, self.stamp = inner, stamp
+    def render(self) -> str:
+        return f"[{self.stamp}] {self.inner.render()}"
 
-    def render(self):
-        return self.clock + " " + self.inner.render()`,
+# 2. Command with Undo/Redo stack
+class Command(ABC):
+    @abstractmethod
+    def execute(self) -> None: ...
+    @abstractmethod
+    def undo(self) -> None: ...
+
+class AppendTextCommand(Command):
+    def __init__(self, doc: list[str], text: str) -> None:
+        self.doc, self.text = doc, text
+    def execute(self) -> None:
+        self.doc.append(self.text)
+    def undo(self) -> None:
+        self.doc.pop()
+
+class EditorHistory:
+    def __init__(self) -> None:
+        self._undo: list[Command] = []
+        self._redo: list[Command] = []
+    def run(self, cmd: Command) -> None:
+        cmd.execute()
+        self._undo.append(cmd)
+        self._redo.clear()
+    def undo(self) -> None:
+        if self._undo:
+            cmd = self._undo.pop()
+            cmd.undo()
+            self._redo.append(cmd)
+
+# 3. Chain of Responsibility: cash dispenser or middleware pipeline
+class Handler(ABC):
+    def __init__(self, nxt: "Handler | None" = None) -> None:
+        self.nxt = nxt
+    def handle(self, amount: int) -> dict[int, int]:
+        return self.nxt.handle(amount) if self.nxt else {}
+
+class NoteDispenser(Handler):
+    def __init__(self, denom: int, count: int, nxt: Handler | None = None) -> None:
+        super().__init__(nxt)
+        self.denom, self.count = denom, count
+    def handle(self, amount: int) -> dict[int, int]:
+        take = min(amount // self.denom, self.count)
+        rem = amount - take * self.denom
+        if rem > 0 and not self.nxt:
+            raise ValueError("cannot dispense exact amount")
+        res = super().handle(rem) if rem > 0 else {}
+        if take:
+            res[self.denom] = take
+        return res`,
       },
       {
         type: "callout",

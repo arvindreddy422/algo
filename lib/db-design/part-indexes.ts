@@ -123,6 +123,32 @@ CREATE INDEX loans_member
         text: "If a query needs only columns that are in the index, PostgreSQL can answer from the index alone. `INCLUDE (email)` adds a column to the leaf without changing the sort. Use it when you have measured an index-only scan that is just short of the columns it needs. Do not `INCLUDE` the whole row out of habit. Wide indexes are write amplification.",
       },
       {
+        type: "h",
+        text: "Keyset pagination, upserts, and specialized indexes (GIN, FTS, Trigram)",
+      },
+      {
+        type: "sql",
+        caption: "Real queries you design indexes for: O(log N) keyset cursor pagination, partial-index upsert, and GIN for JSONB/Full-Text.",
+        code: `-- 1. Keyset pagination (never OFFSET 50000 for deep feeds)
+-- Requires: CREATE INDEX messages_conv_id_idx ON messages (conversation_id, id DESC);
+SELECT id, author_id, body, created_at
+FROM messages
+WHERE conversation_id = $1
+  AND id < $last_seen_id
+ORDER BY id DESC
+LIMIT 50;
+
+-- 2. Upsert against a partial unique index MUST repeat the WHERE predicate
+INSERT INTO users (email, name)
+VALUES ('ada@example.com', 'Ada')
+ON CONFLICT (email) WHERE deleted_at IS NULL
+DO UPDATE SET name = EXCLUDED.name;
+
+-- 3. GIN index for JSONB containment (@>) and full-text search (@@)
+CREATE INDEX docs_search_gin ON docs
+  USING gin (to_tsvector('english', title || ' ' || body));`,
+      },
+      {
         type: "table",
         caption: "A design pass over indexes, after the tables exist.",
         headers: ["Look at", "Create"],

@@ -28,11 +28,31 @@ export const indexPages: BookPage[] = [
       {
         type: "ul",
         items: [
-          "Lookup is a short descent, then a scan along the leaves. Height grows with the log of the number of keys, in base “keys per page,” so a tree of millions of rows is a handful of levels.",
-          "A split cuts a full page in two and posts a new separator to the parent. The right-link lets a concurrent reader that missed the separator walk to the new page. The index is not locked as a whole.",
-          "The leaf stores the key and a ctid. It does not store the rest of the row, unless you added INCLUDE columns. Those still live only in the leaves.",
-          "The default fillfactor for a B-tree is 90, so a leaf has room for a few new keys before it splits.",
+          "Lookup is a short descent, then a scan along the leaves. An 8 kB page holds ~300–400 (`bigint`, `ctid`) pairs, so a 3-level B+ tree indexes ~30–60 million rows, and 4 levels cover billions.",
+          "A split cuts a full page in two and posts a new separator (and high key) to the parent. Instead of holding write latches all the way down from the root (latch crabbing), Lehman–Yao B-link right-links let concurrent readers walk sideways to the new sibling without blocking.",
+          "The leaf stores the key and a `ctid`. It does not store the rest of the row, unless you added `INCLUDE` columns. Those still live only in the leaves.",
+          "The default `fillfactor` for a B-tree is 90, leaving 10% headroom for sequential or near-ordered inserts. Random keys (like UUIDv4) split pages at ~50% full, doubling index size and WAL traffic.",
         ],
+      },
+      {
+        type: "h",
+        text: "PostgreSQL Heap + ctid vs InnoDB Clustered Primary Key",
+      },
+      {
+        type: "figure",
+        id: "innodb_vs_pg",
+        caption: "In MySQL InnoDB, the primary key B+ tree leaf IS the row, so secondary indexes store the PK value and pay a second descent. In PostgreSQL, every index—including the PK—stores a heap ctid.",
+      },
+      {
+        type: "py",
+        caption: "Why an 8 kB B+ tree node uses binary search inside the page: once a page is pinned in shared_buffers, finding the separator slot takes ~8 comparisons in L1/L2 cache.",
+        code: `from bisect import bisect_right
+
+def find_child_page(separators: list[int], children: list[int], key: int) -> int:
+    # Internal node invariant: len(children) == len(separators) + 1
+    # Every key in children[i] is < separators[i], and >= separators[i - 1]
+    slot = bisect_right(separators, key)
+    return children[slot]`,
       },
       {
         type: "callout",
@@ -70,7 +90,28 @@ export const indexPages: BookPage[] = [
           "A function around the column hides a plain index. WHERE lower(email) = lower($1) needs an index on lower(email).",
           "LIKE 'ada%' can use a B-tree in a C locale or with text_pattern_ops. LIKE '%ada' cannot. The leading wildcard has no place to descend.",
           "Statistics come from ANALYZE: most-common values, a histogram, n_distinct, and the correlation between index order and heap order. A stale statistic is why a plan expects 10 rows and reads a million.",
+          "Correlated columns fool the planner: if `city = 'Paris'` is 1% and `country = 'FR'` is 1%, Postgres assumes `0.01 * 0.01 = 0.0001` unless you declare `CREATE STATISTICS ... (dependencies)`.",
         ],
+      },
+      {
+        type: "sql",
+        caption: "Fix correlated-column row misestimates, inspect unused indexes costing write I/O, and support infix LIKE '%term%' via pg_trgm.",
+        code: `-- Teach the planner that city and country are correlated
+CREATE STATISTICS users_geo_stats (dependencies, ndistinct)
+  ON country, city FROM users;
+ANALYZE users;
+
+-- Support leading-wildcard search: LIKE '%ada%'
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+CREATE INDEX CONCURRENTLY users_name_trgm_idx
+  ON users USING gin (name gin_trgm_ops);
+
+-- Find large indexes with zero scans (candidates to DROP INDEX CONCURRENTLY)
+SELECT schemaname, relname, indexrelname, idx_scan,
+       pg_size_pretty(pg_relation_size(indexrelid)) AS size
+FROM pg_stat_user_indexes
+WHERE idx_scan = 0
+ORDER BY pg_relation_size(indexrelid) DESC;`,
       },
       {
         type: "callout",
@@ -203,10 +244,21 @@ LIMIT 50;`,
       },
       {
         type: "sql",
-        caption: "A partial index is still a B-tree. It only includes the rows that match the predicate, which is the usual shape of a queue.",
-        code: `CREATE INDEX jobs_queued_idx
-  ON jobs (id)
-  WHERE status = 'queued';`,
+        caption: "Real-world specialized indexes: partial queue index, jsonb GIN (jsonb_path_ops is smaller/faster for @>), GiST range exclusion, and BRIN for append-only time-series.",
+        code: `-- Partial B-tree: tiny index over queued rows only
+CREATE INDEX jobs_queued_idx ON jobs (id) WHERE status = 'queued';
+
+-- GIN for JSONB containment: WHERE attrs @> '{"plan": "pro"}'
+CREATE INDEX accounts_attrs_gin ON accounts USING gin (attrs jsonb_path_ops);
+
+-- GiST exclusion: prevent overlapping bookings for the same room
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+ALTER TABLE bookings ADD CONSTRAINT no_room_overlap
+  EXCLUDE USING gist (room_id WITH =, tstzrange(starts_at, ends_at) WITH &&);
+
+-- BRIN: tiny min/max summary per 64 heap pages (~8 kB each) on ordered logs
+CREATE INDEX events_created_brin
+  ON events USING brin (created_at) WITH (pages_per_range = 64);`,
       },
       {
         type: "callout",

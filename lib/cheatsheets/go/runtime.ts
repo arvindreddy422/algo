@@ -260,4 +260,55 @@ curl http://localhost:6060/debug/pprof/goroutine?debug=2`
       },
     ],
   },
+  {
+    id: "production-patterns",
+    title: "SQL, Logging & Resilience",
+    added: true,
+    groups: [
+      {
+        title: "database/sql, slog, singleflight & config",
+        snippets: [
+          go(
+            "database/sql pool, QueryRowContext & BeginTx",
+            "sql.Open creates a pool, not a connection. Always set MaxOpenConns/ConnMaxLifetime, defer tx.Rollback(), and check rows.Err().",
+            `db.SetMaxOpenConns(20)
+db.SetMaxIdleConns(20)
+db.SetConnMaxLifetime(30 * time.Minute)
+
+tx, err := db.BeginTx(ctx, nil)
+if err != nil {
+    return err
+}
+defer tx.Rollback() // safe no-op after Commit
+
+if _, err := tx.ExecContext(ctx, "UPDATE accounts SET bal = bal - $1 WHERE id = $2 AND bal >= $1", amt, from); err != nil {
+    return err
+}
+return tx.Commit()`
+          ),
+          go(
+            "log/slog structured JSON logging",
+            "Use stdlib log/slog (Go 1.21+) for structured JSON logs with request/trace fields.",
+            `logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
+logger.InfoContext(ctx, "order created",
+    slog.Int64("order_id", orderID),
+    slog.Int("items", len(items)),
+)`
+          ),
+          go(
+            "singleflight & atomic.Pointer hot reload",
+            "Deduplicate concurrent cache misses with singleflight; swap live config lock-free with atomic.Pointer.",
+            `var group singleflight.Group
+val, err, _ := group.Do("user:"+id, func() (any, error) {
+    return loadUserFromDB(ctx, id)
+})
+
+var cfg atomic.Pointer[Config]
+cfg.Store(initial)
+current := cfg.Load() // lock-free read on every request`
+          ),
+        ],
+      },
+    ],
+  },
 ];

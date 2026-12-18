@@ -1,298 +1,202 @@
 import type { CommandSheetData } from "@/lib/cheatsheets/command";
 
 export const bashSheet: CommandSheetData = {
-  kicker: "Bash",
-  title: "Bash cheat sheet",
-  subtitle: "The terminal commands you actually run, and the quoting, pipes, and permissions questions interviews ask.",
+  kicker: "Linux & Bash",
+  title: "Linux & Bash cheat sheet",
+  subtitle: "Essential Linux server debugging (ports, processes, systemd, disks, logs), data-wrangling pipes, safe Bash scripting, and systems interview answers.",
   sections: [
     {
       id: "files",
-      title: "Move and look",
-      blurb: "Navigation, copying, and reading files. This is the part you type without thinking.",
+      title: "Files, search & viewing",
+      blurb: "Fast navigation, recursive grep, safe find, and tailing logs in production.",
       rows: [
-        { task: "Where am I", command: "pwd" },
-        { task: "List files, including hidden", command: "ls -la", note: "ls -lt sorts by modification time." },
+        { task: "List all files sorted by newest", command: "ls -lah --time-style=long-iso", note: "Or `ls -lht` to put recently modified files at the top." },
+        { task: "Jump back to previous directory", command: "cd -" },
+        { task: "Create nested directories", command: "mkdir -p a/b/c" },
+        { task: "Copy / move / delete directory", command: "cp -a src/ dst/   # mv old new | rm -rf dir/", warn: "`rm -rf` has no undo. Quote variables and inspect paths before running." },
+        { task: "Tail live logs with line filter", command: 'tail -F /var/log/app.log | grep --line-buffered "ERROR"', note: "`-F` keeps following even after log rotation." },
+        { task: "Page a large file", command: "less -S +G app.log", note: "`+G` jumps to end, `-S` avoids line wrapping, `/` searches forward, `?` backward." },
         {
-          task: "Change directory",
-          command: "cd path/to/dir",
-          note: "cd with no args goes home. cd .. goes up. cd - returns to the previous directory.",
-        },
-        { task: "Create nested folders", command: "mkdir -p a/b/c" },
-        { task: "Create a file, or update its timestamp", command: "touch file.txt" },
-        { task: "Copy a file", command: "cp source.txt dest.txt", note: "cp -r copies a directory." },
-        { task: "Move or rename", command: "mv old.txt new.txt" },
-        { task: "Delete a file", command: "rm file.txt" },
-        {
-          task: "Delete a directory",
-          command: "rm -rf dir/",
-          warn: "There is no trash and no prompt. If the path is in a variable, print it before you run this.",
-        },
-        { task: "Print a short file", command: "cat file.txt" },
-        { task: "Page a long file", command: "less file.txt", note: "q quits. / searches. G jumps to the end." },
-        {
-          task: "Follow a log",
-          command: "tail -f app.log",
-          note: "Ctrl+C stops it. head -n 20 and tail -n 20 show a slice.",
-        },
-        { task: "Count lines", command: "wc -l file.txt" },
-      ],
-    },
-    {
-      id: "find",
-      title: "Find",
-      blurb: "grep searches inside files. find searches by name. command -v tells you whether a program is installed.",
-      rows: [
-        { task: "Search one file", command: 'grep -n "ERROR" app.log', note: "-n prints line numbers. -i ignores case." },
-        {
-          task: "Search a tree",
-          command: 'grep -RIn --exclude-dir=node_modules "TODO" .',
-          note: "-R recurses, -I skips binary files, -n prints numbers.",
+          task: "Recursive grep skipping build dirs",
+          command: 'grep -RIn --exclude-dir={node_modules,.git,dist} "timeout" .',
+          note: "`-R` recurses, `-I` skips binary files, `-n` prints line numbers.",
           asked: true,
         },
         {
-          task: "Files by name",
-          command: 'find . -name "*.log"',
-          note: "Quote the pattern so the shell does not expand it first.",
+          task: "Find large or recent files",
+          command: 'find /var/log -type f -size +100M -mtime -7',
+          note: "Quote globs like `-name \"*.log\"` so the shell does not expand them before `find` sees them.",
           asked: true,
         },
-        { task: "Files changed in the last day", command: "find . -mtime -1 -type f" },
-        {
-          task: "Where a program lives",
-          command: "command -v python3",
-          note: "Works in scripts. type python3 also says whether it is a builtin or an alias.",
-        },
+        { task: "Resolve executable path / builtin", command: "command -v python3 && type -a python3" },
       ],
     },
     {
       id: "pipes",
-      title: "Pipes and redirects",
-      blurb: "A pipe connects two programs. A redirect connects a program to a file. Stderr is separate from stdout until you join them.",
+      title: "Pipes, redirects & text wrangling",
+      blurb: "Combine small Unix tools (`awk`, `sort`, `uniq`, `jq`, `xargs`, `tee`) to inspect logs and APIs in seconds.",
       rows: [
-        {
-          task: "Send stdout to the next command",
-          command: "cmd1 | cmd2",
-          note: "Stderr stays on the terminal.",
-          asked: true,
-        },
-        { task: "Overwrite a file with stdout", command: "cmd > file", asked: true },
-        { task: "Append stdout", command: "cmd >> file", asked: true },
-        { task: "Send stderr to a file", command: "cmd 2> errors.log" },
-        {
-          task: "Send stdout and stderr to a file",
-          command: "cmd > all.log 2>&1",
-          note: "Stdout is pointed at the file first, then stderr is pointed at stdout.",
-          asked: true,
-        },
-        { task: "Read a file as stdin", command: "cmd < file" },
-        { task: "Run the next command only on success", command: "cmd1 && cmd2", asked: true },
-        { task: "Run the next command only on failure", command: "cmd1 || cmd2" },
-        { task: "Discard stdout and stderr", command: "cmd >/dev/null 2>&1" },
+        { task: "Send stdout and stderr to a file", command: "cmd > all.log 2>&1", note: "Order matters: `> file` opens the file as fd 1, then `2>&1` points fd 2 at fd 1.", asked: true },
+        { task: "See output AND save to log", command: "cmd 2>&1 | tee run.log" },
+        { task: "Chain on success / failure", command: "cmd1 && cmd2   # or: cmd1 || fallback", asked: true },
+        { task: "Top-10 most frequent errors / IPs", command: "sort access.log | uniq -c | sort -nr | head -n 10", asked: true },
+        { task: "Filter & aggregate columns with awk", command: "awk '$9 >= 500 {c[$7]++} END {for (k in c) print c[k], k}' access.log", note: "Prints 5xx counts per URL path from an Nginx/access log." },
+        { task: "Replace text in place safely", command: "sed -i.bak 's/old/new/g' config.conf" },
+        { task: "Parallel safe xargs with NUL delimiter", command: "find . -name '*.log' -print0 | xargs -0 -P 4 gzip", note: "`-print0` + `-0` handles spaces and newlines in filenames safely." },
+        { task: "Query JSON logs / API responses", command: "curl -fsS https://api.example.com/health | jq '{status, db: .checks.db}'" },
       ],
       patterns: [
         {
-          title: "Two you will type",
-          why: "head cuts a noisy search down. The test log keeps failures as well as output because 2>&1 comes after >.",
-          code: `grep -n "ERROR" app.log | head
-npm test > test.log 2>&1`,
+          title: "One-liner log triage pipeline",
+          why: "Extract 5xx endpoints from compressed or live logs, count occurrences, and print the worst offenders first.",
+          code: `awk '$9 ~ /^5/ {print $7}' /var/log/nginx/access.log \\
+  | sort | uniq -c | sort -nr | head -n 15`,
         },
       ],
     },
     {
       id: "permissions",
-      title: "Permissions",
-      blurb: "Three digits: owner, group, others. Read is 4, write is 2, execute is 1.",
+      title: "Permissions, users & links",
+      blurb: "Mode bits (`r=4, w=2, x=1`), ownership, and symlinks vs. hard links.",
       rows: [
-        { task: "See owner and mode", command: "ls -l file", asked: true },
-        { task: "Normal file", command: "chmod 644 file", note: "You can read and write. Everyone else can read.", asked: true },
+        { task: "Inspect permissions, owner & link count", command: "ls -la file", asked: true },
+        { task: "Standard file / executable script modes", command: "chmod 644 config.yaml && chmod 755 deploy.sh", note: "Directories require `+x` to `cd` into or traverse.", asked: true },
+        { task: "Lock down private SSH key", command: "chmod 600 ~/.ssh/id_ed25519", note: "SSH rejects keys readable by group or others." },
+        { task: "Change owner and group recursively", command: "sudo chown -R appuser:appgroup /var/lib/app" },
         {
-          task: "Script or directory",
-          command: "chmod 755 script.sh",
-          note: "You can write. Everyone can read and execute. A directory needs execute to be entered.",
+          task: "Create symbolic link vs hard link",
+          command: "ln -s /opt/releases/v2 /opt/current   # ln file1 file2 for hard link",
+          note: "Symlinks store a path (can cross filesystems, can dangle). Hard links point to the same inode.",
           asked: true,
-        },
-        { task: "Add execute, leave other bits", command: "chmod +x script.sh" },
-        {
-          task: "Private SSH key",
-          command: "chmod 600 ~/.ssh/id_ed25519",
-          note: "Owner can read and write. SSH refuses a private key that is looser than this.",
-        },
-        { task: "Change owner and group", command: "sudo chown user:group file" },
-        {
-          task: "Symbolic link",
-          command: "ln -s /real/path link-name",
-          note: "The link stores a path. ln without -s makes a hard link, a second name for the same file.",
-          asked: true,
-        },
-      ],
-      patterns: [
-        {
-          title: "How to read ls -l",
-          lang: "plaintext",
-          code: `-rwxr-xr-x  1 you staff  4096  deploy.sh
-# -    file        d = directory, l = symlink
-# rwx  owner      4+2+1 = 7
-# r-x  group      4+0+1 = 5
-# r-x  others     4+0+1 = 5
-# mode 755`,
         },
       ],
     },
     {
       id: "processes",
-      title: "Processes and disk",
-      blurb: "Stop a job, find a pid, see whether the disk is full.",
+      title: "Processes, CPU, RAM & disk",
+      blurb: "Find what is eating CPU, RAM, file descriptors, or disk space on a live Linux host.",
       rows: [
-        { task: "Run in the background", command: "cmd &" },
-        { task: "Jobs in this shell", command: "jobs" },
-        { task: "Resume in the background", command: "bg", note: "Ctrl+Z suspends the foreground job first." },
-        { task: "Bring it to the foreground", command: "fg" },
-        { task: "Find a pid", command: "pgrep -af node" },
-        { task: "Ask a process to exit", command: "kill <pid>", note: "Sends SIGTERM so it can clean up." },
-        {
-          task: "Force it to exit",
-          command: "kill -9 <pid>",
-          warn: "SIGKILL skips cleanup. Try kill without -9 first.",
-        },
-        { task: "Run one command as root", command: "sudo <cmd>" },
-        { task: "Free disk space", command: "df -h" },
-        { task: "Size of a folder", command: "du -sh dir/" },
+        { task: "Top memory / CPU processes", command: "ps aux --sort=-%mem | head -n 15   # or --sort=-%cpu", asked: true },
+        { task: "Real memory headroom", command: "free -h", note: "Read `available` (not `free`), because Linux caches disk pages in `buff/cache` and reclaims them on demand.", asked: true },
+        { task: "CPU count & load average", command: "nproc && uptime", note: "Compare 1/5/15-min load averages against `nproc` core count." },
+        { task: "Live CPU, memory & I/O wait", command: "vmstat 1 5   # or: iostat -xz 1" },
+        { task: "Find PID & inspect open files / FDs", command: "pgrep -af postgres && ls -l /proc/<pid>/fd | wc -l", note: "Compare against `cat /proc/<pid>/limits` (`Max open files`) when hitting `EMFILE`." },
+        { task: "Trace failing syscalls of a process", command: "strace -f -e trace=network,file -p <pid>", note: "Shows exact `connect`, `openat`, `EACCES`, or `ENOENT` calls at runtime." },
+        { task: "Graceful stop vs force kill", command: "kill -TERM <pid>   # wait, then kill -9 <pid> only if stuck", warn: "`SIGKILL` (`-9`) cannot be caught, skipping DB/socket cleanup and temp file removal.", asked: true },
+        { task: "Disk space AND inode usage", command: "df -h && df -ih", note: "Zero free inodes causes `No space left on device` even when `df -h` shows free GBs.", asked: true },
+        { task: "Find deleted files still holding disk", command: "sudo lsof +L1", note: "A deleted log file stays allocated until the process holding its fd closes or restarts.", asked: true },
+        { task: "Directory size breakdown", command: "du -xh --max-depth=1 /var | sort -h" },
+      ],
+    },
+    {
+      id: "networking",
+      title: "Networking, ports & systemd",
+      blurb: "Check listening sockets, DNS, HTTP latency, SSH tunnels, and systemd service logs.",
+      rows: [
+        { task: "See listening TCP/UDP ports and PIDs", command: "sudo ss -tulpn", note: "Modern fast replacement for `netstat -tulpn`.", asked: true },
+        { task: "See who holds a specific port", command: "sudo lsof -i :8080" },
+        { task: "Test raw TCP port connectivity", command: "nc -zv db.internal 5432" },
+        { task: "Resolve DNS through OS resolver", command: "getent hosts api.internal && dig +short example.com" },
+        { task: "Curl timing & status check", command: "curl -fsSL -o /dev/null -w 'code=%{http_code} total=%{time_total}s\\n' https://example.com" },
+        { task: "SSH local port forward to private DB", command: "ssh -N -L 5432:127.0.0.1:5432 bastion-host", note: "Connect locally to `localhost:5432` securely without exposing Postgres publicly." },
+        { task: "Sync directory incrementally over SSH", command: "rsync -avz --progress src/ user@host:/srv/app/" },
+        { task: "Service status & recent error logs", command: "systemctl status api.service && journalctl -u api.service --since '15 min ago' -p err", asked: true },
+        { task: "Follow systemd logs live", command: "journalctl -u api.service -f" },
       ],
     },
     {
       id: "script",
-      title: "Variables and scripts",
-      blurb: "Quote expansions. A script starts with a shebang and set -euo pipefail.",
+      title: "Safe Bash scripting",
+      blurb: "Strict mode, quoting, safe NUL-delimited loops, and cleanup traps.",
       rows: [
-        { task: "Export for child processes", command: "export APP_ENV=production" },
-        { task: "Set a variable for one command", command: "APP_ENV=production npm test" },
-        {
-          task: "Print a value safely",
-          command: 'printf \'%s\\n\' "$name"',
-          note: "Double quotes expand $name and keep spaces as one argument.",
-          asked: true,
-        },
-        {
-          task: "Exit status of the last command",
-          command: "echo $?",
-          note: "0 means success. Run it immediately; the next command replaces it.",
-          asked: true,
-        },
-        {
-          task: "Script arguments",
-          command: '"$@"',
-          note: "$1 is the first argument. $# is how many. \"$@\" keeps each argument intact.",
-          asked: true,
-        },
-        { task: "Capture output", command: 'files="$(ls)"', note: '"$()" is the form to use. Backticks are the old spelling.' },
-        {
-          task: "Default when empty or unset",
-          command: 'name="${1:-guest}"',
-          note: '${1:?usage: script <file>} exits with that message if the argument is missing.',
-        },
+        { task: "Export env var for children / one command", command: "export APP_ENV=prod   # or: APP_ENV=prod ./run.sh" },
+        { task: "Default or fail on missing arg", command: 'port="${1:-8080}"   # fail: file="${1:?usage: $0 <file>}"' },
+        { task: "Print safely (never echo raw vars)", command: 'printf \'%s\\n\' "$val"', note: "`echo` interprets flags like `-n` or `-e` if `$val` starts with a dash.", asked: true },
+        { task: "Exit code of last command", command: "echo $?", note: "With `set -o pipefail`, a pipeline returns the rightmost non-zero status.", asked: true },
+        { task: "Preserve spaces across all args", command: '"$@"', note: "Never use `$*` or unquoted `$@` when forwarding arguments.", asked: true },
+        { task: "Command substitution", command: 'commit="$(git rev-parse --short HEAD)"' },
       ],
       patterns: [
         {
-          title: "A script that fails loudly",
-          why: "set -euo pipefail exits on a failed command, an unset variable, or a failed stage in a pipeline. [[ ]] is the bash test; the spaces inside the brackets are required. Quote every expansion.",
+          title: "Production Bash script template",
+          why: "`set -euo pipefail` catches silent failures; `trap cleanup EXIT` removes temp files even on Ctrl+C or error; `< <(find ... -print0)` avoids both word-splitting and the pipe subshell variable-scope trap.",
           code: `#!/usr/bin/env bash
 set -euo pipefail
 
-file="\${1:?usage: script <file>}"
+target_dir="\${1:?usage: $0 <directory>}"
+tmpdir="$(mktemp -d)"
 
-if [[ ! -f "$file" ]]; then
-  printf 'no such file: %s\\n' "$file" >&2
+cleanup() {
+  rm -rf "$tmpdir"
+}
+trap cleanup EXIT
+
+if [[ ! -d "$target_dir" ]]; then
+  printf 'error: %s is not a directory\\n' "$target_dir" >&2
   exit 1
 fi
 
-while IFS= read -r line; do
-  printf '%s\\n' "$line"
-done < "$file"`,
+count=0
+while IFS= read -r -d '' file; do
+  count=$((count + 1))
+  printf 'found: %s\\n' "$file"
+done < <(find "$target_dir" -type f -name '*.log' -print0)
+
+printf 'processed %d files\\n' "$count"`,
         },
-      ],
-    },
-    {
-      id: "tools",
-      title: "A few tools",
-      blurb: "The other programs that show up in a normal week. Each one has a large manual; these are the invocations people remember.",
-      rows: [
-        {
-          task: "HTTP request",
-          command: "curl -fsSL https://example.com",
-          note: "-f fails on HTTP errors, -L follows redirects, -sS stays quiet unless something breaks.",
-        },
-        { task: "Save a download", command: "curl -fsSL -o out.tgz https://example.com/out.tgz" },
-        { task: "Make a gzip archive", command: "tar -czf out.tgz dir" },
-        { task: "Unpack it", command: "tar -xzf out.tgz" },
-        { task: "SSH", command: "ssh user@host" },
-        { task: "Copy a file over SSH", command: "scp file.txt user@host:~/file.txt" },
-        {
-          task: "Sync a folder",
-          command: "rsync -a src/ dest/",
-          note: "The trailing slash on src/ copies the contents, not the folder itself.",
-        },
-        { task: "Replace text in a stream", command: "sed 's/old/new/g'", note: "Prints the result. sed -i edits the file in place." },
-        { task: "Print the second column", command: "awk '{print $2}'" },
       ],
     },
     {
       id: "keys",
-      title: "Keys worth memorizing",
-      blurb: "These save more time than another dozen commands.",
+      title: "Terminal shortcuts",
+      blurb: "High-leverage readline shortcuts and job control.",
       rows: [
-        { task: "Search history", command: "Ctrl+R", note: "Type a few letters, Ctrl+R again for the older match." },
-        { task: "Stop the running command", command: "Ctrl+C" },
-        { task: "Suspend the running command", command: "Ctrl+Z", note: "Then bg or fg." },
-        { task: "Clear the screen", command: "Ctrl+L" },
-        { task: "Start and end of the line", command: "Ctrl+A / Ctrl+E" },
-        { task: "Complete a name", command: "Tab" },
-        { task: "Rerun the last command as root", command: "sudo !!" },
-        { task: "Last argument of the last command", command: "!$", note: "mkdir notes && cd !$" },
+        { task: "Reverse-search command history", command: "Ctrl+R", note: "Press `Ctrl+R` repeatedly to cycle older matches." },
+        { task: "Start / end of line & delete word", command: "Ctrl+A / Ctrl+E / Ctrl+W" },
+        { task: "Interrupt vs suspend job", command: "Ctrl+C (SIGINT) / Ctrl+Z (SIGTSTP → bg or fg)" },
+        { task: "Run detached session across SSH drops", command: "tmux new -s ops   # or: nohup ./job.sh > job.log 2>&1 &" },
       ],
     },
     {
       id: "interview",
       title: "Interview answers",
-      blurb: "These are the questions. The tables above are the commands those answers refer to.",
+      blurb: "Core Linux OS, process, storage, and Bash questions asked in backend and SRE loops.",
       answers: [
         {
-          q: "What is the difference between single and double quotes?",
-          a: "Single quotes are literal: $name and $(cmd) are not expanded. Double quotes expand variables and command substitution, and they keep the result as one argument so spaces survive. Quote expansions by default: \"$name\".",
+          q: "df -h shows 40% free disk, yet writes fail with 'No space left on device'. Why?",
+          a: "Two classic causes: (1) **Inode exhaustion** (`df -ih` shows `IUse%` at 100%, usually from millions of tiny cache/session files). (2) **Deleted open files**: a log file was `rm`'d while a running daemon still holds an open file descriptor (`sudo lsof +L1`). Disk blocks are reclaimed only when the process closes the fd or restarts (use `truncate -s 0` instead of `rm` on live logs).",
         },
         {
-          q: "What goes wrong if you leave $name unquoted?",
-          a: "The shell splits the value on spaces and then expands globs. If name is 'my file.txt', rm $name tries to delete my and file.txt. rm \"$name\" deletes one file. If name is '*.log', the unquoted form expands to matching filenames.",
+          q: "Why does free -h show very low 'free' RAM on a healthy Linux server?",
+          a: "Linux uses unused physical RAM as the **page cache** (`buff/cache`) to speed up disk reads and writes. That memory is immediately reclaimed when applications allocate memory, so look at the **`available`** column—not `free`—to know if the machine is actually under memory pressure.",
         },
         {
-          q: "What is a pipe, and how is it different from a redirect?",
-          a: "A pipe connects one command's stdout to the next command's stdin. Both commands run at the same time. A redirect connects a command to a file: > writes stdout, >> appends, < reads a file as stdin. Stderr is not part of a pipe until you add 2>&1.",
+          q: "What is a zombie process, and why doesn't kill -9 remove it?",
+          a: "A zombie (`Z` state in `ps`) is a process that has already exited, leaving only its exit-status entry in the kernel process table until its parent calls `wait()`/`waitpid()`. You cannot kill what is already dead; fix or `SIGTERM` the parent (or reparent to PID 1, which reaps orphans).",
         },
         {
-          q: "Why does the order of >file and 2>&1 matter?",
-          a: "Redirects are applied left to right. cmd >file 2>&1 sends stdout to the file, then points stderr at stdout, so both land in the file. cmd 2>&1 >file points stderr at the terminal first, then sends stdout to the file, so errors stay on the terminal.",
+          q: "What does Linux load average measure?",
+          a: "The exponentially damped 1-, 5-, and 15-minute average count of processes that are either **runnable** (using or waiting for CPU) or in **uninterruptible sleep (`D` state)**—typically waiting on disk or NFS I/O. A load of `8.0` is saturated on a 4-core machine and comfortable on a 16-core machine.",
         },
         {
-          q: "What does $? mean?",
-          a: "The exit status of the last command. 0 means success. Any other value means failure. In a pipeline, $? is the status of the last command unless the script has set -o pipefail, in which case it is the rightmost non-zero status.",
+          q: "What is the difference between SIGTERM, SIGKILL, and SIGHUP?",
+          a: "`SIGTERM` (15) asks the process to shut down gracefully—apps can catch it to drain HTTP requests, flush buffers, and close DB pools. `SIGKILL` (9) terminates immediately in the kernel and cannot be caught or ignored. `SIGHUP` (1) traditionally meant terminal hangup and is commonly used by daemons like Nginx to reload config without dropping connections.",
         },
         {
-          q: "What does set -euo pipefail do?",
-          a: "-e exits the script when a command fails. -u exits when the script reads an unset variable. pipefail makes a pipeline fail if any stage fails, not only the last. Put the line under the shebang.",
+          q: "Why does `cmd > file 2>&1` work while `cmd 2>&1 > file` leaks errors to the terminal?",
+          a: "Redirections evaluate left to right. `> file 2>&1` points stdout (fd 1) to `file`, then points stderr (fd 2) to where fd 1 currently goes (`file`). `2>&1 > file` points fd 2 at the terminal first, then redirects fd 1 to `file`, leaving stderr on the terminal.",
         },
         {
-          q: "What do $1, $#, $@, and $* mean?",
-          a: "$1 is the first argument. $# is the count. \"$@\" expands to every argument, each one still separate. \"$*\" joins them into a single string. \"$@\" is the form that preserves arguments.",
-        },
-        {
-          q: "How do chmod numbers work?",
-          a: "Three digits, for owner, group, and others. Read is 4, write is 2, execute is 1. 644 is rw-r--r--. 755 is rwxr-xr-x, which is what scripts and directories need. 600 is owner-only, which is what a private key needs. 777 gives every account write access; the usual real problem is ownership or a missing execute bit.",
+          q: "What goes wrong with unquoted `$var` or `cat file | while read` in Bash?",
+          a: "Unquoted `$var` undergoes word splitting (`IFS`) and pathname globbing (`*.log` expands). Always quote expansions (`\"$var\"`). Separately, piping into `while read` runs the loop in a **subshell**, so any variable incremented inside the loop disappears when the loop ends—use `while read ...; do ...; done < file` or `< <(cmd)` instead.",
         },
         {
           q: "What is the difference between a hard link and a symbolic link?",
-          a: "ln -s creates a symbolic link, which stores a path and can dangle if the target moves. ln creates a hard link, another directory entry for the same inode. A hard link stays valid if you rename the original, and on Linux it cannot cross filesystems or point at a directory.",
+          a: "`ln -s target link` creates a symlink storing a path string; moving or deleting `target` breaks it, and it can span filesystems. `ln target link` creates a hard link pointing directly to the same **inode**; deleting `target` leaves the data accessible via the remaining link until the link count reaches 0 (and open fds close).",
         },
         {
-          q: "What is the shebang for?",
-          a: "The first line, #!/usr/bin/env bash, tells the kernel which interpreter to run when you execute the file. env looks up bash on PATH. The file also needs execute permission: chmod +x script.sh.",
+          q: "How do `set -euo pipefail` and `trap cleanup EXIT` make Bash scripts safer?",
+          a: "`-e` exits on non-zero command status, `-u` errors on unset variables instead of expanding to empty string, and `-o pipefail` propagates failures from any stage of a pipe. `trap cleanup EXIT` guarantees temp files or locks are cleaned up on normal exit, error, or signal.",
         },
       ],
     },

@@ -13,6 +13,15 @@ export const lldSectionsPart4: CheatSection[] = [
       ],
       tables: [
         {
+        title: "SDE-1 vs SDE-2 vs SDE-3 bar",
+        columns: ["Level", "What interviewers actually grade", "How you fail"],
+        rows: [
+          ["**SDE-1**", "Clean OOP nouns/verbs, encapsulation, `Enum` for states, `Strategy` for varying rules, edge-case validation, runnable happy + rejection flow.", "God class, scattered `if/elif` chains, missing error checks, or `float` money."],
+          ["**SDE-2**", "Everything in SDE-1 **plus** `Protocol` test seams, full SOLID under follow-ups, `threading.Lock` around check-and-act, `Clock` injection, and lock-free external I/O.", "Holding a lock across payment/HTTP calls, global state (`Singleton`), or breaking LSP/OCP on extension."],
+          ["**SDE-3**", "Everything in SDE-2 **plus** `O(1)`/`O(log N)` hot paths (`LFU`, min-heap scheduler, partitioned `PubSub`), lock striping/ordering, optimistic CAS (`version`), TTL memory bounds, and clean distributed handoffs (Redis Lua / DB `SKIP LOCKED`).", "Over-engineering toy problems with 6 patterns, ignoring memory leaks on unbounded dicts, or failing to articulate single-node vs multi-server boundaries."],
+        ],
+      },
+        {
         title: "Hire-shaped",
         columns: ["Signal", "Hire-shaped"],
         rows: [
@@ -101,7 +110,10 @@ export const lldSectionsPart4: CheatSection[] = [
           ["Editor", "run and undo"],
           ["TypeText", "execute and undo"],
           ["Report", "run is fixed"],
-          ["NameReport", "only fetch varies"]
+          ["NameReport", "only fetch varies"],
+          ["FSNode / Directory", "Composite tree uniform size()"],
+          ["AuthHandler", "Chain of Responsibility"],
+          ["CachedUserProxy", "Proxy transparent caching"]
         ],
       },
         {
@@ -126,10 +138,14 @@ export const lldSectionsPart4: CheatSection[] = [
           ["cast_vote", "one vote, then reputation"],
           ["advance_status", "only the next status"],
           ["accept_request", "directed request, symmetric friends"],
-          ["match_book", "price-time, trade at the sell"],
+          ["match_book", "price-time, O(1) pointer advance"],
           ["edges_fit", "tab mates blank, same shape"],
           ["apply_ball", "runs, wicket, legal ball"],
-          ["nearest_free", "skip busy, minimize distance"]
+          ["nearest_free", "skip busy, minimize distance"],
+          ["LFUCache", "O(1) freq DLL buckets + min_freq"],
+          ["SlidingWindowCounter", "O(1) prev_count overlap blend"],
+          ["TaskScheduler", "min-heap + Condition.wait(timeout)"],
+          ["TicTacToe.move", "O(1) row/col/diag counters"]
         ],
       }
       ]

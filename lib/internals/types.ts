@@ -27,13 +27,18 @@ export type FigureId =
   | "wal"
   | "hot"
   | "pool"
-  | "lsm";
+  | "lsm"
+  | "clock_sweep"
+  | "innodb_vs_pg"
+  | "lock_queue"
+  | "wal_group_commit";
 
 export type Block =
   | { type: "p"; text: string }
   | { type: "h"; text: string }
   | { type: "ul"; items: string[] }
   | { type: "sql"; code: string; caption?: string }
+  | { type: "py"; code: string; caption?: string }
   | { type: "plan"; code: string; caption?: string }
   | { type: "callout"; tone: "rule" | "trap" | "say"; title: string; text: string }
   | { type: "figure"; id: FigureId; caption: string }

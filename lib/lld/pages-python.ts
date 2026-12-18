@@ -21,23 +21,40 @@ export const pythonPages: LldPage[] = [
       },
       {
         type: "py",
-        caption: "Money is integer cents. A float will drift, and an interview will ask you about it.",
-        code: `class Wallet:
-    def __init__(self):
+        caption: "Money is integer cents plus currency. A float will drift, and mixing USD with EUR should fail loudly.",
+        code: `from dataclasses import dataclass
+
+@dataclass(frozen=True, slots=True)
+class Money:
+    cents: int
+    currency: str = "USD"
+
+    def __post_init__(self) -> None:
+        if self.cents < 0:
+            raise ValueError("money cannot be negative")
+
+    def __add__(self, other: "Money") -> "Money":
+        if self.currency != other.currency:
+            raise ValueError(f"currency mismatch: {self.currency} vs {other.currency}")
+        return Money(self.cents + other.cents, self.currency)
+
+class Wallet:
+    def __init__(self, currency: str = "USD") -> None:
         self._cents = 0
+        self.currency = currency
 
     @property
-    def cents(self):
+    def cents(self) -> int:
         return self._cents
 
-    def deposit(self, cents):
+    def deposit(self, cents: int) -> None:
         if cents <= 0:
-            raise ValueError("positive cents")
+            raise ValueError("positive cents required")
         self._cents += cents
 
-    def withdraw(self, cents):
+    def withdraw(self, cents: int) -> None:
         if cents <= 0 or cents > self._cents:
-            raise ValueError("bad withdraw")
+            raise ValueError("insufficient funds or non-positive amount")
         self._cents -= cents`,
       },
       {
@@ -107,6 +124,11 @@ def chorus(animals):
         text: "Most interview models are composition. A lot has floors. A floor has spots. A ticket points at a spot. Inheritance shows up for a real kind: a bike and a truck are vehicles, and each can answer the spot size it needs. A car is not an engine, so Car does not extend Engine.",
       },
       {
+        type: "figure",
+        id: "composition",
+        caption: "Inheritance multiplies subclasses whenever two dimensions vary. Composition lets Car or ParkingLot swap behaviors independently.",
+      },
+      {
         type: "py",
         caption: "User.guest is a second constructor. It is a class method, not a subclass.",
         code: `class Engine:
@@ -165,6 +187,36 @@ class User:
         tone: "say",
         title: "In the room",
         text: "The lot owns the spots. The ticket points at a spot and a vehicle. Deleting the lot deletes the spots. Deleting a ticket does not delete the vehicle.",
+      },
+      {
+        type: "h",
+        text: "Entities vs Value Objects (Identity vs Equality)",
+      },
+      {
+        type: "p",
+        text: "An **Entity** (`User`, `Ticket`, `Account`) has a persistent `id`: two tickets with different IDs are distinct even if their timestamps match. A **Value Object** (`Money`, `TimeRange`, `Location`) has no ID and is equal whenever its fields match—make it immutable (`@dataclass(frozen=True, slots=True)`) so it is hashable and safe as a dict key.",
+      },
+      {
+        type: "py",
+        caption: "TimeRange is an immutable Value Object whose invariant lives in __post_init__. Never use mutable default arguments like stops: list = [] in dataclasses—use field(default_factory=list).",
+        code: `from dataclasses import dataclass, field
+
+@dataclass(frozen=True, slots=True)
+class TimeRange:
+    start: int
+    end: int
+
+    def __post_init__(self) -> None:
+        if self.end <= self.start:
+            raise ValueError("end must be after start")
+
+    def overlaps(self, other: "TimeRange") -> bool:
+        return self.start < other.end and other.start < self.end
+
+@dataclass
+class Floor:
+    number: int
+    spots: list[str] = field(default_factory=list)  # safe per-instance default`,
       },
     ],
   },
@@ -235,18 +287,22 @@ exit -> lot: leave(floor, spot)`,
       },
       {
         type: "py",
-        caption: "A seat status is not a scattered string. The transition is a method.",
+        caption: "Protocol documents structural typing without forcing inheritance; Enum prevents string typos on state checks.",
         code: `from enum import Enum
+from typing import Protocol
 
-class Seat(Enum):
+class SeatStatus(Enum):
     FREE = "free"
     HELD = "held"
     BOOKED = "booked"
 
-def hold(seat):
-    if seat is not Seat.FREE:
-        raise ValueError("not free")
-    return Seat.HELD`,
+class PaymentGateway(Protocol):
+    def charge(self, amount_cents: int) -> str: ...
+
+def hold_seat(status: SeatStatus) -> SeatStatus:
+    if status is not SeatStatus.FREE:
+        raise ValueError("seat is not free")
+    return SeatStatus.HELD`,
       },
       {
         type: "callout",

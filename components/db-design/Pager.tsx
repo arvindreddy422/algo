@@ -7,6 +7,7 @@ function End({ page, dir }: { page: DesignPage; dir: "prev" | "next" }) {
   return (
     <Link
       href={`/db-design/${page.slug}`}
+      rel={dir}
       className="group flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3 transition-colors hover:border-emerald-400 hover:bg-emerald-50/50 dark:border-zinc-800 dark:bg-zinc-900/50 dark:hover:border-emerald-700 dark:hover:bg-emerald-950/20"
     >
       {dir === "prev" ? (

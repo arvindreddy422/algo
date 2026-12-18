@@ -4,7 +4,7 @@ const pg = "https://www.postgresql.org/docs/current";
 
 export const concurrencyPages: BookPage[] = [
   {
-    n: 14,
+    n: 15,
     slug: "anomalies",
     part: "concurrency",
     title: "The anomalies, with a story each",
@@ -36,7 +36,7 @@ export const concurrencyPages: BookPage[] = [
     ],
   },
   {
-    n: 15,
+    n: 16,
     slug: "isolation-levels",
     part: "concurrency",
     title: "Isolation levels in PostgreSQL",
@@ -83,10 +83,39 @@ COMMIT;`,
         title: "What to reach for",
         text: "Read Committed plus an atomic UPDATE, or FOR UPDATE, fixes the lost update on one row. Write skew across two rows needs Serializable with a retry, or an explicit lock that covers the whole set you based the decision on.",
       },
+      {
+        type: "h",
+        text: "How SSI detects write skew + a production retry wrapper",
+      },
+      {
+        type: "p",
+        text: "PostgreSQL's `SERIALIZABLE` does **not** lock ranges or block readers. Instead, Serializable Snapshot Isolation (SSI) tracks `SIREAD` predicate locks in memory and watches for **rw-antidependency cycles** (T1 reads a set T2 writes, and T2 reads a set T1 writes). The first committer wins; the second aborts with `SQLSTATE 40001`.",
+      },
+      {
+        type: "py",
+        caption: "Production retry loop for SQLSTATE 40001 (serialization failure) and 40P01 (deadlock). Exponential backoff + jitter prevents two colliding transactions from retrying in lockstep.",
+        code: `import random
+import time
+
+RETRYABLE_SQLSTATES = {"40001", "40P01"}
+
+def run_serializable(conn, fn, max_attempts: int = 5):
+    for attempt in range(max_attempts):
+        try:
+            with conn.transaction():  # BEGIN ... COMMIT/ROLLBACK
+                conn.execute("SET LOCAL TRANSACTION ISOLATION LEVEL SERIALIZABLE")
+                return fn(conn)
+        except Exception as exc:
+            sqlstate = getattr(exc, "sqlstate", None)
+            if sqlstate not in RETRYABLE_SQLSTATES or attempt == max_attempts - 1:
+                raise
+            delay = min(0.5, 0.01 * (2 ** attempt)) * random.uniform(0.5, 1.5)
+            time.sleep(delay)`,
+      },
     ],
   },
   {
-    n: 16,
+    n: 17,
     slug: "mvcc",
     part: "concurrency",
     title: "MVCC: xmin, xmax, and a snapshot",
@@ -121,10 +150,38 @@ COMMIT;`,
         title: "SDE-2 sentence",
         text: "PostgreSQL keeps old row versions instead of locking readers out. A snapshot decides which version I see. The price is dead tuples, and vacuum is the price being paid.",
       },
+      {
+        type: "h",
+        text: "First principles: the exact MVCC visibility check",
+      },
+      {
+        type: "p",
+        text: "Every snapshot is just `(xmin_horizon, xmax_next, active_xids)`. `pg_xact` (the commit log / CLOG) records 2 bits per transaction ID (`IN_PROGRESS`, `COMMITTED`, `ABORTED`). After checking a tuple's `xmin` and `xmax` once, PostgreSQL sets **hint bits** directly in the heap tuple header so subsequent readers skip the CLOG lookup.",
+      },
+      {
+        type: "py",
+        caption: "The core visibility predicate every MVCC snapshot runs on a tuple version.",
+        code: `def xid_committed_for_snapshot(xid: int, snap, committed: set[int]) -> bool:
+    if xid == 0:
+        return False
+    if xid == snap.my_xid:
+        return True  # transaction always sees its own earlier writes
+    if xid >= snap.xmax or xid in snap.active_xids:
+        return False
+    return xid in committed
+
+def is_tuple_visible(tup_xmin: int, tup_xmax: int, snap, committed: set[int]) -> bool:
+    if not xid_committed_for_snapshot(tup_xmin, snap, committed):
+        return False  # creator aborted or wasn't committed in our snapshot
+    if tup_xmax == 0:
+        return True   # never deleted/updated
+    # Visible only if the deleter did NOT commit before our snapshot
+    return not xid_committed_for_snapshot(tup_xmax, snap, committed)`,
+      },
     ],
   },
   {
-    n: 17,
+    n: 18,
     slug: "row-locks",
     part: "concurrency",
     title: "Row locks",
@@ -169,10 +226,32 @@ SELECT qty FROM seats WHERE id = $1 FOR UPDATE;
 UPDATE seats SET qty = qty - 1 WHERE id = $1 AND qty >= 1;
 COMMIT;`,
       },
+      {
+        type: "h",
+        text: "Table lock queues: how one migration causes an outage",
+      },
+      {
+        type: "figure",
+        id: "lock_queue",
+        caption: "Even though ALTER TABLE has not acquired its lock yet, every subsequent SELECT queues behind it in FIFO order. Always wrap DDL in SET lock_timeout = '2s'.",
+      },
+      {
+        type: "sql",
+        caption: "Diagnostic query to find exactly which PID is blocking traffic right now.",
+        code: `SELECT blocked.pid AS blocked_pid,
+       blocked.query AS blocked_query,
+       blocking.pid AS blocker_pid,
+       blocking.state AS blocker_state,
+       now() - blocking.xact_start AS blocker_age,
+       blocking.query AS blocker_query
+FROM pg_stat_activity blocked
+JOIN LATERAL unnest(pg_blocking_pids(blocked.pid)) AS b(pid) ON true
+JOIN pg_stat_activity blocking ON blocking.pid = b.pid;`,
+      },
     ],
   },
   {
-    n: 18,
+    n: 19,
     slug: "skip-locked",
     part: "concurrency",
     title: "SKIP LOCKED",
@@ -223,7 +302,7 @@ RETURNING id, payload;`,
     ],
   },
   {
-    n: 19,
+    n: 20,
     slug: "deadlocks",
     part: "concurrency",
     title: "Deadlocks and optimistic versions",
@@ -264,7 +343,16 @@ WHERE id = $1
           "FOR UPDATE fits a single hot row that must be decided in order: a balance, a seat, the head of a queue.",
           "A deadlock error and a serialization failure are both retries. The statement that talks to an external system belongs outside the transaction you might run twice.",
           "Locks wait forever unless you set lock_timeout. A forgotten idle transaction holding FOR UPDATE is a production incident. idle_in_transaction_session_timeout exists for that session.",
+          "**Advisory locks** (`pg_try_advisory_xact_lock(key)`): fast in-memory application locks keyed by a 64-bit integer (no table row needed). Ideal for ensuring only one cron worker runs a scheduled job across replicas.",
         ],
+      },
+      {
+        type: "sql",
+        caption: "Singleton cron leadership with a transaction-scoped advisory lock (automatically released on COMMIT/ROLLBACK, safe with PgBouncer transaction pooling).",
+        code: `BEGIN;
+SELECT pg_try_advisory_xact_lock(hashtext('nightly-billing-sweep')) AS acquired;
+-- If true, run sweep; if false, exit cleanly without blocking
+COMMIT;`,
       },
     ],
   },

@@ -2,7 +2,7 @@ import type { BookPage } from "./types";
 
 export const enginePages: BookPage[] = [
   {
-    n: 28,
+    n: 30,
     slug: "btree-vs-lsm",
     part: "engines",
     title: "B+ tree versus LSM",
@@ -39,10 +39,102 @@ export const enginePages: BookPage[] = [
         title: "SDE-3 sentence",
         text: "I keep PostgreSQL for the transactional state I update in place and query with indexes. I reach for an LSM when the workload is a huge append-mostly key space and the read can tolerate checking a few sorted runs. I do not migrate because a benchmark said LSM is faster.",
       },
+      {
+        type: "h",
+        text: "First principles: LSM-Tree + Bloom Filter + Compaction in code",
+      },
+      {
+        type: "p",
+        text: "Every write in an LSM engine appends to a WAL (for crash safety) and inserts into an in-memory sorted **MemTable**. Deletes do *not* erase old disk files—they write a **Tombstone** marker. When the MemTable hits a size threshold, it flushes sequentially as an immutable **SSTable** (Sorted String Table) with a sparse fence-pointer index and a **Bloom filter** so point reads skip SSTables that definitely lack the key.",
+      },
+      {
+        type: "table",
+        caption: "Compaction strategies trade write amplification against read and space amplification.",
+        headers: ["Compaction", "How runs are organized", "Used by / trade-off"],
+        rows: [
+          ["Size-Tiered (STCS)", "Merges several similarly sized SSTables into one larger run.", "Low write amplification; high space amplification (needs ~50% free disk for big merges) and slower point reads."],
+          ["Leveled (LCS)", "Levels L1, L2, ... grow 10x per level; within L1+ key ranges never overlap.", "Low space/read amplification (10% old data, <=1 file per level); ~10x higher write amplification from repeated merges."],
+        ],
+      },
+      {
+        type: "py",
+        caption: "Working LSM-Tree micro-engine in Python: MemTable + Tombstones + Bloom filter + Sorted SSTable compaction.",
+        code: `import hashlib
+
+TOMBSTONE = object()
+
+class BloomFilter:
+    def __init__(self, bits: int = 256, k: int = 3) -> None:
+        self.bits = bits
+        self.k = k
+        self.mask = 0
+
+    def _hashes(self, key: str):
+        for seed in range(self.k):
+            digest = hashlib.blake2b(f"{seed}:{key}".encode(), digest_size=8).digest()
+            yield int.from_bytes(digest, "big") % self.bits
+
+    def add(self, key: str) -> None:
+        for pos in self._hashes(key):
+            self.mask |= 1 << pos
+
+    def might_contain(self, key: str) -> bool:
+        return all((self.mask >> pos) & 1 for pos in self._hashes(key))
+
+class SSTable:
+    def __init__(self, items: list[tuple[str, object]]) -> None:
+        self.entries = items  # sorted by key
+        self.index = {k: v for k, v in items}
+        self.bloom = BloomFilter()
+        for k, _ in items:
+            self.bloom.add(k)
+
+    def get(self, key: str):
+        if not self.bloom.might_contain(key):
+            return None  # guaranteed absent!
+        return self.index.get(key)
+
+class MiniLSM:
+    def __init__(self, mem_limit: int = 4) -> None:
+        self.memtable: dict[str, object] = {}
+        self.sstables: list[SSTable] = []  # newest at the end
+        self.mem_limit = mem_limit
+
+    def put(self, key: str, value: str) -> None:
+        self.memtable[key] = value
+        if len(self.memtable) >= self.mem_limit:
+            self._flush()
+
+    def delete(self, key: str) -> None:
+        self.put(key, TOMBSTONE)  # tombstone shadows older SSTables
+
+    def get(self, key: str) -> str | None:
+        if key in self.memtable:
+            val = self.memtable[key]
+            return None if val is TOMBSTONE else str(val)
+        for sst in reversed(self.sstables):
+            val = sst.get(key)
+            if val is not None:
+                return None if val is TOMBSTONE else str(val)
+        return None
+
+    def _flush(self) -> None:
+        sorted_items = sorted(self.memtable.items(), key=lambda kv: kv[0])
+        self.sstables.append(SSTable(sorted_items))
+        self.memtable.clear()
+
+    def compact(self) -> None:
+        merged: dict[str, object] = {}
+        for sst in self.sstables:  # oldest -> newest so newer wins
+            for k, v in sst.entries:
+                merged[k] = v
+        live = [(k, v) for k, v in sorted(merged.items()) if v is not TOMBSTONE]
+        self.sstables = [SSTable(live)] if live else []`,
+      },
     ],
   },
   {
-    n: 29,
+    n: 31,
     slug: "row-and-column",
     part: "engines",
     title: "Row store, column store",

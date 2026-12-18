@@ -24,6 +24,30 @@ const tones = {
   },
 } as const;
 
+function InlineCode({ text }: { text: string }) {
+  const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
+  return parts.map((part, index) => {
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code
+          key={index}
+          className="rounded bg-zinc-100 px-1 py-0.5 font-mono text-[0.9em] text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={index} className="font-semibold text-zinc-950 dark:text-white">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return <span key={index}>{part}</span>;
+  });
+}
+
 export async function CommandSheet({
   sheet,
   tone,
@@ -134,8 +158,16 @@ export async function CommandSheet({
                             <CommandCopy code={row.command} />
                           </div>
                         </div>
-                        {row.note ? <p className="mt-1 max-w-[75ch] text-xs leading-5 text-zinc-500 dark:text-zinc-400">{row.note}</p> : null}
-                        {row.warn ? <p className="mt-1 max-w-[75ch] text-xs leading-5 text-amber-800 dark:text-amber-200">{row.warn}</p> : null}
+                        {row.note ? (
+                          <p className="mt-1 max-w-[75ch] text-xs leading-5 text-zinc-500 dark:text-zinc-400">
+                            <InlineCode text={row.note} />
+                          </p>
+                        ) : null}
+                        {row.warn ? (
+                          <p className="mt-1 max-w-[75ch] text-xs leading-5 text-amber-800 dark:text-amber-200">
+                            <InlineCode text={row.warn} />
+                          </p>
+                        ) : null}
                       </li>
                     ))}
                   </ul>
@@ -155,12 +187,12 @@ export async function CommandSheet({
                       </header>
                       {pattern.why ? (
                         <p className="border-b border-zinc-100 px-4 py-2 text-[13px] leading-6 text-zinc-600 dark:border-zinc-800 dark:text-zinc-300">
-                          {pattern.why}
+                          <InlineCode text={pattern.why} />
                         </p>
                       ) : null}
                       {pattern.warn ? (
                         <p className="border-b border-amber-200/80 bg-amber-50 px-4 py-2 text-xs leading-5 text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
-                          {pattern.warn}
+                          <InlineCode text={pattern.warn} />
                         </p>
                       ) : null}
                       <div
@@ -178,8 +210,12 @@ export async function CommandSheet({
                     <li key={answer.q} className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-2">
                       <span className="pt-0.5 font-mono text-xs text-zinc-400">{String(answerIndex + 1).padStart(2, "0")}</span>
                       <div>
-                        <p className="text-sm font-semibold text-zinc-950 dark:text-white">{answer.q}</p>
-                        <p className="mt-1 text-sm leading-6 text-zinc-600 dark:text-zinc-300">{answer.a}</p>
+                        <p className="text-sm font-semibold text-zinc-950 dark:text-white">
+                          <InlineCode text={answer.q} />
+                        </p>
+                        <p className="mt-1 text-sm leading-6 text-zinc-600 dark:text-zinc-300">
+                          <InlineCode text={answer.a} />
+                        </p>
                       </div>
                     </li>
                   ))}

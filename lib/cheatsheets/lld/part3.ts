@@ -128,24 +128,24 @@ Extend. A sweep drops code and package when now passes the deadline.`, lang: "pl
         { title: "LockerBank", code: `class LockerBank:
     def __init__(self, lockers):
         self.lockers = lockers
+        self._seq = 1000
 
     def drop(self, size):
-        for i, locker in enumerate(self.lockers):
+        for locker in self.lockers:
             if locker.empty() and locker.size >= size:
+                self._seq += 1
                 locker.package = size
-                locker.code = "c" + str(i)
+                locker.code = f"OTP-{self._seq}"
                 return locker.code
         return None
 
     def pickup(self, code):
         for locker in self.lockers:
-            same = locker.code == code
-            held = locker.package is not None
-            if same and held:
+            if locker.package is not None and locker.code == code:
                 locker.package = None
                 locker.code = None
                 return True
-        return False`, lang: "python", desc: "drop and pickup" }
+        return False`, lang: "python", desc: "drop generates a unique code (use `secrets` in prod) and pickup clears both." }
       ]
     },
     {
@@ -431,16 +431,17 @@ Extend. Cancel deletes only a remaining quantity. A filled quantity stays in the
     buys.sort(key=lambda o: -o[0])
     sells.sort(key=lambda o: o[0])
     trades = []
-    while buys and sells and buys[0][0] >= sells[0][0]:
-        qty = min(buys[0][1], sells[0][1])
-        trades.append((sells[0][0], qty))
-        buys[0][1] -= qty
-        sells[0][1] -= qty
-        if buys[0][1] == 0:
-            buys.pop(0)
-        if sells[0][1] == 0:
-            sells.pop(0)
-    return trades`, lang: "python", desc: "price-time, trade at the sell" }
+    bi = si = 0
+    while bi < len(buys) and si < len(sells) and buys[bi][0] >= sells[si][0]:
+        qty = min(buys[bi][1], sells[si][1])
+        trades.append((sells[si][0], qty))
+        buys[bi][1] -= qty
+        sells[si][1] -= qty
+        if buys[bi][1] == 0:
+            bi += 1
+        if sells[si][1] == 0:
+            si += 1
+    return trades`, lang: "python", desc: "price-time, O(1) pointer advance instead of list.pop(0)" }
       ]
     },
     {
@@ -538,6 +539,62 @@ Model. The kitchen uses advance_status. The courier is chosen like a driver, wit
 Pattern. State plus the matching strategy.
 Hot path. Both functions. Say whether a courier is assigned at placed or at ready, and stick to it.
 Extend. Two restaurants on one order means a list of suborders. Say you are not building that unless asked.`, lang: "plaintext" }
+      ]
+    },
+    {
+      title: "Tic-Tac-Toe (O(1) win check)",
+      snippets: [
+        { title: "Card", code: `Actors. two players.
+Build. N×N board, validated move, O(1) row/col/diag win check, draw detection.
+Skip. AI opponent.
+Hot path. Add +1/-1 to row[r], col[c], diag, anti_diag; abs(count) == n wins.`, lang: "plaintext" },
+        { title: "TicTacToe.move", code: `class TicTacToe:
+    def __init__(self, n: int = 3) -> None:
+        self.n = n
+        self.rows, self.cols = [0] * n, [0] * n
+        self.diag = self.anti = self.moves = 0
+        self.grid = [[0] * n for _ in range(n)]
+
+    def move(self, p: int, r: int, c: int) -> str:
+        if self.grid[r][c] != 0:
+            raise ValueError("occupied")
+        self.grid[r][c] = p
+        self.moves += 1
+        self.rows[r] += p
+        self.cols[c] += p
+        if r == c: self.diag += p
+        if r + c == self.n - 1: self.anti += p
+        if any(abs(v) == self.n for v in (self.rows[r], self.cols[c], self.diag, self.anti)):
+            return f"WIN:{p}"
+        return "DRAW" if self.moves == self.n * self.n else "NEXT"`, lang: "python", desc: "O(1) per move on any N×N board" }
+      ]
+    },
+    {
+      title: "Pub/Sub broker",
+      snippets: [
+        { title: "Card", code: `Actors. producer, consumer group.
+Build. Topics, hash-keyed partitions, append-only log, per-group offsets, Condition wait, DLQ.
+Skip. Raft consensus & disk segments.
+Pattern. Observer + Condition variable for non-polling consumers.
+Hot path. publish hashes key -> partition; consumer polls offset and commits ack.`, lang: "plaintext" }
+      ]
+    },
+    {
+      title: "Delayed task scheduler",
+      snippets: [
+        { title: "Card", code: `Actors. caller, worker pool.
+Build. Schedule one-shot or recurring jobs at run_at, cancel, execute in worker pool.
+Skip. distributed cron persistence.
+Hot path. Min-heap of (run_at, seq) + Condition.wait(timeout) waking early if a sooner job arrives.`, lang: "plaintext" }
+      ]
+    },
+    {
+      title: "In-memory file system",
+      snippets: [
+        { title: "Card", code: `Actors. user / shell.
+Build. mkdir -p, ls, write_file, read_file, recursive size().
+Pattern. Composite (FSNode -> File | Directory).
+Hot path. Traverse path segments from root; distinguish File vs Directory at leaf.`, lang: "plaintext" }
       ]
     }
     ],

@@ -5,6 +5,7 @@ export async function highlightLldPage(page: LldPage): Promise<Record<string, st
   const jobs: Array<{ key: string; code: string }> = [];
   page.blocks.forEach((block, index) => {
     if (block.type === "py") jobs.push({ key: String(index), code: block.code });
+    if (block.type === "reveal" && block.py) jobs.push({ key: `${index}-py`, code: block.py });
   });
 
   const entries = await Promise.all(

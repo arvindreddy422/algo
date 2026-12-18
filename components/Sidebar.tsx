@@ -30,7 +30,14 @@ function NavContent({
   const { sqlProblems, isInitialized: sqlLoaded } = useSqlStore();
 
   const visibleGroups = useMemo(
-    () => navGroups.filter((group) => isAdmin || !group.adminOnly),
+    () =>
+      navGroups
+        .filter((group) => isAdmin || !group.adminOnly)
+        .map((group) => ({
+          ...group,
+          items: group.items.filter((item) => isAdmin || !item.adminOnly),
+        }))
+        .filter((group) => group.items.length > 0),
     [isAdmin]
   );
 

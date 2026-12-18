@@ -24,24 +24,45 @@ export const solidPages: LldPage[] = [
         text: "Open-closed is the follow-up. Cart prices through a strategy. A new coupon is a new class. Cart stays closed. This is the same shape you will reuse for a parking fee, a fare, and a split.",
       },
       {
+        type: "h",
+        text: "Violation -> Refactor: SRP & OCP",
+      },
+      {
         type: "py",
-        caption: "PercentOff is the new requirement. Cart.total does not grow a branch.",
-        code: `class NoOff:
-    def price(self, amount):
+        caption: "BAD: adding a new coupon edits Cart.total; Cart knows both cart totals and discount math. GOOD: Cart delegates to a PricingPolicy Protocol.",
+        code: `# BAD: every new promo adds another elif branch inside Cart
+class BadCart:
+    def total(self, amount: int, promo: str) -> int:
+        if promo == "NONE":
+            return amount
+        if promo == "TEN_PCT":
+            return amount * 90 // 100
+        raise ValueError(promo)
+
+# GOOD: Cart is closed for modification, open for extension
+from typing import Protocol
+
+class PricingPolicy(Protocol):
+    def price(self, amount: int) -> int: ...
+
+class NoOff:
+    def price(self, amount: int) -> int:
         return amount
 
 class PercentOff:
-    def __init__(self, percent):
+    def __init__(self, percent: int) -> None:
+        if not 0 <= percent <= 100:
+            raise ValueError("percent must be 0..100")
         self.percent = percent
 
-    def price(self, amount):
+    def price(self, amount: int) -> int:
         return amount * (100 - self.percent) // 100
 
 class Cart:
-    def __init__(self, pricing):
+    def __init__(self, pricing: PricingPolicy) -> None:
         self.pricing = pricing
 
-    def total(self, amount):
+    def total(self, amount: int) -> int:
         return self.pricing.price(amount)`,
       },
       {
@@ -67,18 +88,35 @@ class Cart:
       },
       {
         type: "py",
-        caption: "Width and height are independent. That is the promise.",
-        code: `class Rect:
-    def __init__(self, w, h):
-        self.w = w
-        self.h = h
+        caption: "BAD: Square overrides width/height setters and silently breaks widen(). GOOD: share an immutable Shape Protocol instead of forcing mutable inheritance.",
+        code: `from typing import Protocol
 
-    def area(self):
+class BadRect:
+    def __init__(self, w: int, h: int) -> None:
+        self._w, self._h = w, h
+    def set_w(self, w: int) -> None: self._w = w
+    def set_h(self, h: int) -> None: self._h = h
+    def area(self) -> int: return self._w * self._h
+
+class BadSquare(BadRect):
+    def set_w(self, w: int) -> None: self._w = self._h = w  # breaks widen()!
+    def set_h(self, h: int) -> None: self._w = self._h = h
+
+# GOOD: separate immutable shapes implementing a common Shape Protocol
+class Shape(Protocol):
+    def area(self) -> int: ...
+
+class Rect:
+    def __init__(self, w: int, h: int) -> None:
+        self.w, self.h = w, h
+    def area(self) -> int:
         return self.w * self.h
 
-def widen(rect, dw):
-    rect.w += dw
-    return rect.area()`,
+class Square:
+    def __init__(self, side: int) -> None:
+        self.side = side
+    def area(self) -> int:
+        return self.side * self.side`,
       },
       {
         type: "callout",
@@ -121,22 +159,38 @@ class InkPrinter(Printer):
         return "printed:" + doc`,
       },
       {
+        type: "figure",
+        id: "strategy",
+        caption: "Dependency inversion in practice: Checkout depends only on PaymentGateway. Production injects StripeAdapter or RazorpayAdapter; tests inject FakeGateway.",
+      },
+      {
         type: "py",
-        caption: "Checkout knows charge. Tests pass CashPayment. Production passes CardPayment. The high-level policy does not construct the vendor.",
-        code: `class Checkout:
-    def __init__(self, payment):
+        caption: "Checkout knows charge(). Tests pass FakePayment. Production passes CardPayment. The high-level policy never imports the vendor SDK.",
+        code: `from typing import Protocol
+
+class PaymentGateway(Protocol):
+    def charge(self, amount_cents: int) -> str: ...
+
+class Checkout:
+    def __init__(self, payment: PaymentGateway) -> None:
         self.payment = payment
 
-    def buy(self, amount):
-        return self.payment.charge(amount)
-
-class CashPayment:
-    def charge(self, amount):
-        return "cash:" + str(amount)
+    def buy(self, amount_cents: int) -> str:
+        if amount_cents <= 0:
+            raise ValueError("amount must be positive")
+        return self.payment.charge(amount_cents)
 
 class CardPayment:
-    def charge(self, amount):
-        return "card:" + str(amount)`,
+    def charge(self, amount_cents: int) -> str:
+        return f"card:{amount_cents}"
+
+class FakePayment:
+    def __init__(self) -> None:
+        self.charged: list[int] = []
+
+    def charge(self, amount_cents: int) -> str:
+        self.charged.append(amount_cents)
+        return f"fake:{amount_cents}"`,
       },
       {
         type: "callout",

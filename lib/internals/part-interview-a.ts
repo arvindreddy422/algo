@@ -4,7 +4,7 @@ const pg = "https://www.postgresql.org/docs/current";
 
 export const interviewPagesA: BookPage[] = [
   {
-    n: 30,
+    n: 32,
     slug: "sde1-sql",
     part: "interview",
     title: "SDE-1: the queries",
@@ -65,7 +65,7 @@ LIMIT 50;`,
     ],
   },
   {
-    n: 31,
+    n: 33,
     slug: "sde1-model",
     part: "interview",
     title: "SDE-1: keys, indexes, and transactions",
@@ -119,7 +119,7 @@ WHERE o.id = $1;`,
     ],
   },
   {
-    n: 32,
+    n: 34,
     slug: "sde2-isolation",
     part: "interview",
     title: "SDE-2: isolation and lost updates",
@@ -164,7 +164,7 @@ COMMIT;
     ],
   },
   {
-    n: 33,
+    n: 35,
     slug: "sde2-locks",
     part: "interview",
     title: "SDE-2: locks, queues, and retries",

@@ -7,6 +7,34 @@ import type { RefTable, RenderedSection, RenderedSnippet } from "@/lib/cheatshee
 
 type Accent = "orange" | "emerald" | "sky" | "indigo" | "cyan";
 
+function InlineRich({ text }: { text: string }) {
+  const tokens = text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
+  return (
+    <>
+      {tokens.map((part, i) => {
+        if (part.startsWith("`") && part.endsWith("`") && part.length >= 2) {
+          return (
+            <code
+              key={i}
+              className="rounded bg-zinc-100 px-1 py-0.5 font-mono text-[12px] text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100"
+            >
+              {part.slice(1, -1)}
+            </code>
+          );
+        }
+        if (part.startsWith("**") && part.endsWith("**") && part.length >= 4) {
+          return (
+            <strong key={i} className="font-semibold text-zinc-900 dark:text-zinc-100">
+              {part.slice(2, -2)}
+            </strong>
+          );
+        }
+        return part;
+      })}
+    </>
+  );
+}
+
 const accents: Record<Accent, { chip: string; chipActive: string; heading: string; ring: string; thead: string }> = {
   orange: {
     chip: "hover:border-orange-400 hover:text-orange-700 dark:hover:text-orange-300",
@@ -133,13 +161,15 @@ function SnippetCard({ snippet, versionLabel }: { snippet: RenderedSnippet; vers
       </div>
       {snippet.desc && (
         <p className="border-b border-zinc-100 px-3 py-2 text-[13px] leading-6 text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
-          {snippet.desc}
+          <InlineRich text={snippet.desc} />
         </p>
       )}
       {snippet.warn && (
         <p className="flex items-start gap-2 border-b border-red-100 bg-red-50 px-3 py-2 text-xs font-medium text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
           <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          {snippet.warn}
+          <span>
+            <InlineRich text={snippet.warn} />
+          </span>
         </p>
       )}
       <div className="cs-code max-w-full overflow-x-auto" dangerouslySetInnerHTML={{ __html: snippet.html }} />
@@ -159,7 +189,11 @@ function SnippetCard({ snippet, versionLabel }: { snippet: RenderedSnippet; vers
               {snippet.output}
             </p>
           )}
-          {snippet.note && <p className="text-zinc-600 dark:text-zinc-400">{snippet.note}</p>}
+          {snippet.note && (
+            <p className="text-zinc-600 dark:text-zinc-400">
+              <InlineRich text={snippet.note} />
+            </p>
+          )}
         </div>
       )}
     </div>
@@ -196,7 +230,7 @@ function ReferenceTable({ table, thead }: { table: RefTable; thead: string }) {
               <tr key={r} className="border-t border-zinc-200 align-top even:bg-zinc-50 dark:border-zinc-800 dark:even:bg-zinc-900/60">
                 {row.map((cell, c) => (
                   <td key={c} className={cn("px-4 py-2 text-zinc-700 dark:text-zinc-300", c === 0 && "font-mono text-[13px] text-zinc-900 dark:text-zinc-100")}>
-                    {cell}
+                    <InlineRich text={cell} />
                   </td>
                 ))}
               </tr>
@@ -365,7 +399,11 @@ export function CheatSheetView({
               </span>
             )}
           </h2>
-          {section.intro && <p className="max-w-3xl text-[15px] leading-7 text-zinc-600 dark:text-zinc-400">{section.intro}</p>}
+          {section.intro && (
+            <p className="max-w-3xl text-[15px] leading-7 text-zinc-600 dark:text-zinc-400">
+              <InlineRich text={section.intro} />
+            </p>
+          )}
 
           {section.quick.length > 0 && (
             <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800">
@@ -379,7 +417,9 @@ export function CheatSheetView({
                 <tbody>
                   {section.quick.map(([task, cmd]) => (
                     <tr key={task} className="border-t border-zinc-200 even:bg-zinc-50 dark:border-zinc-800 dark:even:bg-zinc-900/60">
-                      <td className="px-4 py-2 text-zinc-700 dark:text-zinc-300">{task}</td>
+                      <td className="px-4 py-2 text-zinc-700 dark:text-zinc-300">
+                        <InlineRich text={task} />
+                      </td>
                       <td className="px-4 py-2">
                         <code className="font-mono text-[13px] text-zinc-900 dark:text-zinc-100">{cmd}</code>
                       </td>

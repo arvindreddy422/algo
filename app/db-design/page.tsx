@@ -25,7 +25,7 @@ export default function DbDesignCoverPage() {
         <p className="max-w-[68ch] text-[15px] leading-6 text-zinc-600 dark:text-zinc-300">
           One page at a time. You learn to turn a system into tables: the fact that must never be true, the
           relationships, when a sequence is enough and when a time-ordered UUID is the point, which index a query
-          deserves, and when a row is destroyed instead of marked. Then ten systems to draw yourself. Each one hides
+          deserves, and when a row is destroyed instead of marked. Then thirteen systems to draw yourself. Each one hides
           a reference design until you open it, so you can compare and correct the muscle, not just recognize the answer.
         </p>
         <Link

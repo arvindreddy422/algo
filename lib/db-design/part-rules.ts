@@ -2,7 +2,7 @@ import type { DesignPage } from "./types";
 
 export const rulesPages: DesignPage[] = [
   {
-    n: 24,
+    n: 28,
     slug: "rules",
     part: "rules",
     title: "The rules to keep",
@@ -90,7 +90,7 @@ export const rulesPages: DesignPage[] = [
     ],
   },
   {
-    n: 25,
+    n: 29,
     slug: "the-hour",
     part: "rules",
     title: "The interview hour",

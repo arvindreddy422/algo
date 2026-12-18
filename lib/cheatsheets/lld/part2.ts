@@ -3,8 +3,8 @@ import type { CheatSection } from "@/lib/cheatsheets/types";
 export const lldSectionsPart2: CheatSection[] = [
 {
     id: "patterns",
-    title: "07 \u00b7 Twelve patterns",
-    intro: "These twelve cover almost every LLD round. Composite, Chain of Responsibility, and Proxy are named in the grab table for the day they show up. A pattern you cannot tie to a requirement is noise. Two patterns in one design is plenty.",
+    title: "07 · Core patterns (typed)",
+    intro: "Fifteen patterns that cover virtually every LLD round and daily backend service—with Composite, Chain of Responsibility, and Proxy now in runnable Python. Two patterns in one design is plenty.",
     groups: [
     {
       title: "Strategy",
@@ -16,17 +16,29 @@ export const lldSectionsPart2: CheatSection[] = [
       title: "Observer",
       snippets: [
         { title: "When to reach for it", code: `One publisher, many subscribers. The publisher does not import the subscribers. Order-shipped, a new ball in a match, a kitchen ticket.`, lang: "plaintext" },
-        { title: "EventBus", code: `class EventBus:
-    # observer: publishers do not know the subscribers
-    def __init__(self):
-        self.subs = []
+        { title: "EventBus (thread-safe + unsubscribe)", code: `import threading
+from collections import defaultdict
+from typing import Callable
 
-    def subscribe(self, fn):
-        self.subs.append(fn)
+class EventBus:
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._subs: dict[str, list[Callable[[object], None]]] = defaultdict(list)
 
-    def publish(self, msg):
-        for fn in list(self.subs):
-            fn(msg)`, lang: "python", desc: "subscribe, then publish" }
+    def subscribe(self, topic: str, fn: Callable[[object], None]) -> Callable[[], None]:
+        with self._lock:
+            self._subs[topic].append(fn)
+        def unsubscribe() -> None:
+            with self._lock:
+                if fn in self._subs[topic]:
+                    self._subs[topic].remove(fn)
+        return unsubscribe
+
+    def publish(self, topic: str, msg: object) -> None:
+        with self._lock:
+            listeners = list(self._subs.get(topic, ()))
+        for fn in listeners:
+            fn(msg)`, lang: "python", desc: "Copy listeners under the lock, then invoke callbacks outside the lock so slow or unsubscribing handlers never deadlock." }
       ]
     },
     {
@@ -124,16 +136,20 @@ export const lldSectionsPart2: CheatSection[] = [
       title: "Singleton",
       snippets: [
         { title: "When to reach for it", code: `One shared instance. Prefer passing the object into the constructor. Use singleton only for process-wide config you can reset in tests.`, lang: "plaintext" },
-        { title: "Settings", code: `class Settings:
-    # singleton: one shared object. prefer injecting it
-    _instance = None
+        { title: "Thread-safe Singleton", code: `import threading
 
-    def __new__(cls):
+class Settings:
+    _instance: "Settings | None" = None
+    _lock = threading.Lock()
+
+    def __new__(cls) -> "Settings":
         if cls._instance is None:
-            obj = super().__new__(cls)
-            obj.values = {}
-            cls._instance = obj
-        return cls._instance`, lang: "python", desc: "one instance, reset _instance in tests" }
+            with cls._lock:
+                if cls._instance is None:
+                    obj = super().__new__(cls)
+                    obj.values = {}
+                    cls._instance = obj
+        return cls._instance`, lang: "python", desc: "Double-checked locking for thread safety; in daily Python, module-level singletons or `@functools.lru_cache(maxsize=1)` + DI are cleaner." }
       ]
     },
     {
@@ -239,6 +255,69 @@ export const lldSectionsPart2: CheatSection[] = [
         { title: "NameReport", code: `class NameReport(Report):
     def fetch(self):
         return ["ann", "bob"]`, lang: "python", desc: "only fetch varies" }
+      ]
+    },
+    {
+      title: "Composite",
+      snippets: [
+        { title: "When to reach for it", code: `A recursive tree where groups and leaf items share one interface: file systems, UI menus, org budgets, permission groups.`, lang: "plaintext" },
+        { title: "FSNode / File / Directory", code: `from abc import ABC, abstractmethod
+
+class FSNode(ABC):
+    def __init__(self, name: str) -> None:
+        self.name = name
+    @abstractmethod
+    def size(self) -> int: ...
+
+class File(FSNode):
+    def __init__(self, name: str, data: bytes) -> None:
+        super().__init__(name)
+        self.data = data
+    def size(self) -> int:
+        return len(self.data)
+
+class Directory(FSNode):
+    def __init__(self, name: str) -> None:
+        super().__init__(name)
+        self.children: list[FSNode] = []
+    def size(self) -> int:
+        return sum(child.size() for child in self.children)`, lang: "python", desc: "Callers call `.size()` uniformly on both `File` and `Directory`." }
+      ]
+    },
+    {
+      title: "Chain of Responsibility",
+      snippets: [
+        { title: "When to reach for it", code: `Pass a request along handlers until one handles it or all enrich/reject it: HTTP auth/rate-limit middleware, logging levels, ATM note dispensers.`, lang: "plaintext" },
+        { title: "Middleware / NoteSlot chain", code: `from typing import Callable
+
+class AuthHandler:
+    def __init__(self, nxt: Callable[[dict], str] | None = None) -> None:
+        self.nxt = nxt
+
+    def __call__(self, req: dict) -> str:
+        if not req.get("user"):
+            raise PermissionError("unauthorized")
+        return self.nxt(req) if self.nxt else "ok"`, lang: "python", desc: "Each handler validates or transforms `req`, then delegates to `self.nxt`." }
+      ]
+    },
+    {
+      title: "Proxy",
+      snippets: [
+        { title: "When to reach for it", code: `Stand in front of a real object with the same interface to add caching, access control, rate limiting, or lazy loading.`, lang: "plaintext" },
+        { title: "CachedUserProxy", code: `from typing import Protocol
+
+class UserRepo(Protocol):
+    def get_name(self, uid: int) -> str: ...
+
+class CachedUserProxy:
+    def __init__(self, real: UserRepo) -> None:
+        self._real = real
+        self._cache: dict[int, str] = {}
+
+    def get_name(self, uid: int) -> str:
+        if uid not in self._cache:
+            self._cache[uid] = self._real.get_name(uid)
+        return self._cache[uid]`, lang: "python", desc: "Same `UserRepo` `Protocol` as the real DB repository; transparent read-through cache." }
       ]
     }
     ],

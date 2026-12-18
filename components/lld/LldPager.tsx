@@ -7,6 +7,7 @@ function End({ page, dir }: { page: LldPage; dir: "prev" | "next" }) {
   return (
     <Link
       href={`/lld/${page.slug}`}
+      rel={dir}
       className="group flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-stone-200 bg-white px-4 py-3 transition-colors hover:border-amber-400 hover:bg-amber-50/50 dark:border-zinc-800 dark:bg-zinc-900/50 dark:hover:border-amber-700 dark:hover:bg-amber-950/20"
     >
       {dir === "prev" ? (
