@@ -10,7 +10,13 @@ import type { ConfidenceLevel, Problem } from "@/types";
 import { SOLVER_CONFIDENCE } from "@/features/study/schedule";
 import { DifficultyBadge } from "@/features/study/components/DifficultyBadge";
 
-type SolverProblem = Problem & { source?: string };
+type SolverProblem = Problem & {
+  source?: string;
+  stage?: string;
+  prompt?: string;
+  schemaSql?: string;
+  solutionSql?: string;
+};
 
 type SolverProps = {
   problem: SolverProblem | null;
@@ -130,11 +136,16 @@ export function Solver({
     <div className="py-6 flex flex-col h-full animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex justify-between items-start mb-6">
         <div>
-          <div className="flex items-center gap-3 mb-3">
+          <div className="flex flex-wrap items-center gap-2 mb-3">
             <DifficultyBadge difficulty={problem.difficulty} />
             {problem.source && (
               <span className="text-xs px-2.5 py-0.5 rounded-full font-medium border border-blue-200 bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:border-blue-500/20 dark:text-blue-400">
-                {problem.source}
+                {problem.source === "Curated" ? "Built-in · No external link" : problem.source}
+              </span>
+            )}
+            {problem.stage && (
+              <span className="text-xs px-2.5 py-0.5 rounded-full font-medium border border-zinc-200 bg-zinc-50 text-zinc-700 dark:bg-zinc-800 dark:border-zinc-700 dark:text-zinc-300">
+                {problem.stage}
               </span>
             )}
           </div>
@@ -160,8 +171,40 @@ export function Solver({
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 flex-1 min-h-0">
-        <div className="lg:col-span-2 flex flex-col gap-6 h-full">
-          <div className="bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-xl flex-1 flex flex-col overflow-hidden">
+        <div className="lg:col-span-2 flex flex-col gap-4 h-full">
+          {(problem.prompt || problem.schemaSql || problem.solutionSql) && (
+            <div className="bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-xl p-4 space-y-3">
+              {problem.prompt && (
+                <div>
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">
+                    Question / Key Focus
+                  </h3>
+                  <p className="text-sm leading-relaxed text-zinc-800 dark:text-zinc-200">{problem.prompt}</p>
+                </div>
+              )}
+              {problem.schemaSql && (
+                <div>
+                  <div className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">
+                    Table Schema
+                  </div>
+                  <pre className="overflow-x-auto rounded-lg bg-zinc-950 p-3 text-xs font-mono leading-relaxed text-zinc-100">
+                    {problem.schemaSql}
+                  </pre>
+                </div>
+              )}
+              {problem.solutionSql && (
+                <details className="group rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/50">
+                  <summary className="cursor-pointer px-3 py-2 text-xs font-semibold text-zinc-700 dark:text-zinc-300 select-none">
+                    Show reference PostgreSQL solution
+                  </summary>
+                  <pre className="overflow-x-auto border-t border-zinc-200 dark:border-zinc-800 bg-zinc-950 p-3 text-xs font-mono leading-relaxed text-emerald-300 rounded-b-lg">
+                    {problem.solutionSql}
+                  </pre>
+                </details>
+              )}
+            </div>
+          )}
+          <div className="bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-xl flex-1 flex flex-col overflow-hidden min-h-[260px]">
             <div className="border-b border-gray-200 dark:border-zinc-800 px-4 py-3 flex items-center justify-between pb-2">
               <h3 className="font-semibold">{notesTitle}</h3>
               <button
@@ -191,19 +234,28 @@ export function Solver({
           </div>
 
           <div className="bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-xl flex flex-col overflow-hidden">
-            <a
-              href={problem.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-between p-4 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition border-b border-gray-200 dark:border-zinc-800"
-            >
-              <div className="flex items-center gap-3">
-                <div className="bg-[#FFA116]/10 p-2 rounded-md">
-                  <ExternalLink className="w-4 h-4 text-[#FFA116]" />
+            {problem.url ? (
+              <a
+                href={problem.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-between p-4 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition border-b border-gray-200 dark:border-zinc-800"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="bg-[#FFA116]/10 p-2 rounded-md">
+                    <ExternalLink className="w-4 h-4 text-[#FFA116]" />
+                  </div>
+                  <span className="font-medium">{externalLabel}</span>
                 </div>
-                <span className="font-medium">{externalLabel}</span>
+              </a>
+            ) : (
+              <div className="p-4 border-b border-gray-200 dark:border-zinc-800 text-xs text-zinc-500 dark:text-zinc-400">
+                <span className="font-semibold text-zinc-700 dark:text-zinc-200 block mb-0.5">
+                  Built-in Question
+                </span>
+                Read the prompt &amp; schema on the left, draft your SQL in notes, then compare with the reference solution.
               </div>
-            </a>
+            )}
             <a
               href={youtubeHref}
               target="_blank"

@@ -63,7 +63,11 @@ export const sqlProblems = sqliteTable("sql_problems", {
   topics: text("topics", { mode: 'json' }).$type<string[]>().notNull(),
   companyTags: text("company_tags", { mode: 'json' }).$type<string[]>(),
   url: text("url").notNull(),
-  source: text("source", { enum: ["LeetCode", "DataLemur", "StratasScratch", "Conceptual"] }).notNull().default("LeetCode"),
+  source: text("source", {
+    enum: ["LeetCode", "DataLemur", "StratasScratch", "HackerRank", "PGExercises", "Curated", "Conceptual"],
+  })
+    .notNull()
+    .default("LeetCode"),
   prerequisiteTopics: text("prerequisite_topics", { mode: 'json' }).$type<string[]>(),
 
   status: text("status", { enum: ["pending", "solved", "bookmarked", "review", "skipped"] }).notNull().default("pending"),

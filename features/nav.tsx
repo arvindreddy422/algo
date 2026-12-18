@@ -26,6 +26,7 @@ import {
   Network,
   Compass,
   Server,
+  Swords,
 } from "lucide-react";
 import { PARTS as dbDesignParts } from "@/lib/db-design/outline";
 
@@ -52,6 +53,7 @@ export const navGroups: NavGroup[] = [
     adminOnly: true,
     items: [
       { name: "Dashboard", href: "/", icon: Home, isActive: (pathname) => pathname === "/" },
+      { name: "Python DSA Arsenal", href: "/cheatsheets/python-dsa", icon: Swords },
       { name: "Bookmarks", href: "/bookmarks", icon: Bookmark },
       { name: "Review", href: "/review", icon: RotateCcw, badge: "dsa-review" },
       { name: "Completed", href: "/completed", icon: CheckCircle },
@@ -61,6 +63,15 @@ export const navGroups: NavGroup[] = [
   {
     label: "Databases",
     items: [
+      { name: "SQL Cheat Sheet", href: "/cheatsheets/sql", icon: Table2 },
+      { name: "PostgreSQL Cheat Sheet", href: "/cheatsheets/postgresql", icon: DatabaseZap },
+      {
+        name: "DB Design",
+        href: "/db-design",
+        icon: Compass,
+        isActive: (pathname) =>
+          pathname === "/db-design" || dbDesignParts.some((part) => part.slugs.some((slug) => pathname === `/db-design/${slug}`)),
+      },
       {
         name: "SQL Practice",
         href: "/sql",
@@ -91,13 +102,6 @@ export const navGroups: NavGroup[] = [
         isActive: (pathname) => pathname.startsWith("/sql/completed"),
       },
       {
-        name: "DB Design",
-        href: "/db-design",
-        icon: Compass,
-        isActive: (pathname) =>
-          pathname === "/db-design" || dbDesignParts.some((part) => part.slugs.some((slug) => pathname === `/db-design/${slug}`)),
-      },
-      {
         name: "Database Internals",
         href: "/internals",
         icon: BookOpen,
@@ -109,8 +113,6 @@ export const navGroups: NavGroup[] = [
         icon: MessagesSquare,
         isActive: (pathname) => pathname.startsWith("/interview/databases"),
       },
-      { name: "SQL Cheat Sheet", href: "/cheatsheets/sql", icon: Table2 },
-      { name: "PostgreSQL Cheat Sheet", href: "/cheatsheets/postgresql", icon: DatabaseZap },
     ],
   },
   {

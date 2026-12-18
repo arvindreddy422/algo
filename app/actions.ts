@@ -10,11 +10,15 @@ import {
   sqlProblemProgress,
   sqlPrerequisiteProgress,
 } from "@/db/schema";
-import { and, count, eq, isNotNull, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, count, eq, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import { ConfidenceLevel, Problem, SqlProblem, SqlPrerequisite } from "@/types";
 import { solvedFields, type ProblemOrder } from "@/features/study/schedule";
 import { getSessionUser } from "@/lib/sessionUser";
 import { ensureProgressSchema } from "@/db/progressSchema";
+import { SQL_PROBLEMS } from "@/db/sqlData";
+import { ensureSqlCatalogSynced } from "@/db/sqlSync";
+
+const sqlCatalogMeta = new Map(SQL_PROBLEMS.map((p) => [p.id, p]));
 
 type ProgressRow = typeof problemProgress.$inferSelect;
 type ProgressUpdate = Partial<Pick<ProgressRow, "status" | "attempts" | "notes" | "solveTime" | "solvedAt" | "reviewDate" | "confidence">>;
@@ -46,7 +50,10 @@ function problemRows() {
 }
 
 function sqlProblemRows() {
-  sqlProblemCatalog ??= db.select().from(sqlProblems).catch((error) => {
+  sqlProblemCatalog ??= (async () => {
+    await ensureSqlCatalogSynced();
+    return db.select().from(sqlProblems).orderBy(asc(sqlProblems.id));
+  })().catch((error) => {
     sqlProblemCatalog = null;
     throw error;
   });
@@ -54,7 +61,10 @@ function sqlProblemRows() {
 }
 
 function prerequisiteRows() {
-  prerequisiteCatalog ??= db.select().from(sqlPrerequisites).catch((error) => {
+  prerequisiteCatalog ??= (async () => {
+    await ensureSqlCatalogSynced();
+    return db.select().from(sqlPrerequisites).orderBy(asc(sqlPrerequisites.id));
+  })().catch((error) => {
     prerequisiteCatalog = null;
     throw error;
   });
@@ -107,6 +117,7 @@ function toProblem(row: typeof problems.$inferSelect, progress?: ProgressRow): P
 }
 
 function toSqlProblem(row: typeof sqlProblems.$inferSelect, progress?: ProgressRow): SqlProblem {
+  const meta = sqlCatalogMeta.get(row.id);
   return {
     ...toProblem(
       {
@@ -128,6 +139,10 @@ function toSqlProblem(row: typeof sqlProblems.$inferSelect, progress?: ProgressR
     ),
     source: row.source,
     prerequisiteTopics: row.prerequisiteTopics ?? undefined,
+    stage: meta?.stage,
+    prompt: meta?.prompt,
+    schemaSql: meta?.schemaSql,
+    solutionSql: meta?.solutionSql,
   };
 }
 

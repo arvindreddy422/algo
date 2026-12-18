@@ -1,7 +1,14 @@
 export type Difficulty = "Easy" | "Medium" | "Hard";
 export type ProblemStatus = "pending" | "solved" | "bookmarked" | "review" | "skipped";
 export type ConfidenceLevel = 1 | 2 | 3 | 4 | 5;
-export type SqlSource = "LeetCode" | "DataLemur" | "StratasScratch" | "Conceptual";
+export type SqlSource =
+  | "LeetCode"
+  | "DataLemur"
+  | "StratasScratch"
+  | "HackerRank"
+  | "PGExercises"
+  | "Curated"
+  | "Conceptual";
 
 export interface Problem {
   id: number;
@@ -24,6 +31,10 @@ export interface Problem {
 export interface SqlProblem extends Problem {
   source: SqlSource;
   prerequisiteTopics?: string[];
+  stage?: string;
+  prompt?: string;
+  schemaSql?: string;
+  solutionSql?: string;
 }
 
 export interface SqlPrerequisite {

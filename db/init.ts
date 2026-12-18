@@ -1,7 +1,7 @@
 import { db } from "./index";
-import { problems, userStats, sqlProblems, sqlPrerequisites, users } from "./schema";
+import { problems, userStats, users } from "./schema";
 import { inArray, sql } from "drizzle-orm";
-import { SQL_PROBLEMS, SQL_PREREQUISITES } from "./sqlData";
+import { syncSqlCatalog } from "./sqlSync";
 import { bootstrapAdminEmails } from "@/lib/auth";
 import { ensureProgressSchema } from "./progressSchema";
 // DSA catalog: Grind 169 + LeetCode FAQs + DSA in 15 Days (unique by LeetCode slug).
@@ -126,24 +126,8 @@ export async function initDb() {
 
   await db.insert(problems).values(rows).onConflictDoNothing();
 
-  // Seed SQL problems
-  const sqlRows = SQL_PROBLEMS.map((p) => ({
-    id: p.id,
-    title: p.title,
-    difficulty: p.difficulty as "Easy" | "Medium" | "Hard",
-    topics: [...p.topics] as string[],
-    companyTags: null,
-    url: p.url,
-    source: p.source as "LeetCode" | "DataLemur" | "StratasScratch" | "Conceptual",
-    prerequisiteTopics: [...(p.prerequisiteTopics || [])] as string[],
-    status: p.status as "pending",
-    attempts: p.attempts,
-  }));
-
-  await db.insert(sqlProblems).values(sqlRows).onConflictDoNothing();
-
-  // Seed SQL prerequisites
-  await db.insert(sqlPrerequisites).values(SQL_PREREQUISITES).onConflictDoNothing();
+  // Sync SQL problems & prerequisites catalog (preserves user progress tables)
+  await syncSqlCatalog();
 
   await ensureProgressSchema();
 

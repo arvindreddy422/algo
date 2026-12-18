@@ -2,7 +2,8 @@
 
 import { useSqlStore } from "@/store/useSqlStore";
 import { useEffect, useState } from "react";
-import { CheckCircle2, Circle, ExternalLink, Database } from "lucide-react";
+import Link from "next/link";
+import { CheckCircle2, Circle, ExternalLink, Database, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export default function PrerequisitesPage() {
@@ -27,9 +28,28 @@ export default function PrerequisitesPage() {
           <h1 className="text-3xl font-bold tracking-tight">SQL Prerequisites</h1>
         </div>
         <p className="text-zinc-500 dark:text-zinc-400">
-          Review these core concepts before tackling advanced SQL problems. 
-          Use the documentation links to study, then check them off as you master them.
+          Work through these 7 core stages in order—from query execution order and NULL traps to window functions, cohorts, and PostgreSQL production SQL—before grinding problems.
         </p>
+        <div className="flex flex-wrap gap-2 mt-4">
+          <Link
+            href="/cheatsheets/sql"
+            className="text-xs font-medium px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-900 transition-colors"
+          >
+            SQL Cheat Sheet
+          </Link>
+          <Link
+            href="/cheatsheets/postgresql"
+            className="text-xs font-medium px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-900 transition-colors"
+          >
+            PostgreSQL Cheat Sheet
+          </Link>
+          <Link
+            href="/sql"
+            className="inline-flex items-center gap-1 text-xs font-medium px-3 py-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition-colors"
+          >
+            Go to SQL Practice <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
       </header>
 
       <div className="bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-xl p-5 mb-8 shadow-sm">
