@@ -1,17 +1,41 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, Copy, Search, Server, Sparkles, TriangleAlert, X } from "lucide-react";
+import Link from "next/link";
+import { Check, Copy, ExternalLink, Search, Server, Sparkles, TriangleAlert, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { RefTable, RenderedSection, RenderedSnippet } from "@/lib/cheatsheets/types";
 
 type Accent = "orange" | "emerald" | "sky" | "indigo" | "cyan";
 
+const linkClass =
+  "inline-flex items-center gap-1 font-medium text-blue-600 underline decoration-blue-500/40 underline-offset-2 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300";
+
 function InlineRich({ text }: { text: string }) {
-  const tokens = text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
+  const tokens = text.split(/(\[[^\]]+\]\((?:https?:\/\/|\/)[^)\s]*\)|`[^`]+`|\*\*[^*]+\*\*)/g);
   return (
     <>
       {tokens.map((part, i) => {
+        if (part.startsWith("[") && part.includes("](") && part.endsWith(")")) {
+          const splitAt = part.indexOf("](");
+          const label = part.slice(1, splitAt);
+          const href = part.slice(splitAt + 2, -1);
+          if (href.startsWith("/")) {
+            return (
+              <Link key={i} href={href} className={linkClass}>
+                {label}
+              </Link>
+            );
+          }
+          if (href.startsWith("http://") || href.startsWith("https://")) {
+            return (
+              <a key={i} href={href} target="_blank" rel="noopener noreferrer" className={linkClass}>
+                <span>{label}</span>
+                <ExternalLink className="h-3 w-3 shrink-0" />
+              </a>
+            );
+          }
+        }
         if (part.startsWith("`") && part.endsWith("`") && part.length >= 2) {
           return (
             <code
@@ -420,8 +444,12 @@ export function CheatSheetView({
                       <td className="px-4 py-2 text-zinc-700 dark:text-zinc-300">
                         <InlineRich text={task} />
                       </td>
-                      <td className="px-4 py-2">
-                        <code className="font-mono text-[13px] text-zinc-900 dark:text-zinc-100">{cmd}</code>
+                      <td className="px-4 py-2 text-[13px] text-zinc-900 dark:text-zinc-100">
+                        {cmd.includes("](") ? (
+                          <InlineRich text={cmd} />
+                        ) : (
+                          <code className="font-mono text-[13px] text-zinc-900 dark:text-zinc-100">{cmd}</code>
+                        )}
                       </td>
                     </tr>
                   ))}
