@@ -116,6 +116,12 @@ WHERE o.id = $1;`,
         q: "DELETE, TRUNCATE, and DROP.",
         a: "DELETE removes rows, fires row triggers, and is rolled back with the transaction. TRUNCATE removes all rows, takes ACCESS EXCLUSIVE so nobody else can read the table, and is faster because it unlinks the data rather than marking each tuple dead. DROP removes the table definition. In PostgreSQL, TRUNCATE and DROP are transactional: a rollback undoes them.",
       },
+      {
+        type: "qa",
+        level: "sde1",
+        q: "NUMERIC vs FLOAT for money, and TIMESTAMPTZ vs TIMESTAMP?",
+        a: "FLOAT and DOUBLE PRECISION use binary floating point, where values like 0.1 + 0.2 introduce rounding drift—never store currency in float. Store exact cents in BIGINT or exact decimals in NUMERIC(12, 2). Use TIMESTAMPTZ so PostgreSQL stores UTC instants consistently across time zones and DST boundaries rather than naive local TIMESTAMP strings.",
+      },
     ],
   },
   {

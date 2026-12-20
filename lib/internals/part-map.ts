@@ -44,7 +44,7 @@ export const mapPages: BookPage[] = [
       },
       {
         type: "p",
-        text: "This book uses PostgreSQL as the concrete engine, because that is what most service interviews mean by “the database.” Where InnoDB or an LSM engine behaves differently, the page says so. Figures on later pages are drawn for this book. The diagrams in those textbooks are not free to copy, and a photo of a server does not teach a page layout.",
+        text: "This book uses PostgreSQL exclusively—one cohesive engine from disk page layout and B-trees to MVCC, WAL, pooling, and incident triage—so your mental model stays focused rather than split across conflicting engines. Diagrams are drawn specifically for PostgreSQL’s architecture.",
       },
       {
         type: "callout",

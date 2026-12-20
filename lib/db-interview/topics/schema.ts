@@ -92,7 +92,7 @@ export const schemaConcepts: Concept[] = [
       {
         phase: "Problem",
         title: "Deleting a user either fails mysteriously or destroys their invoices",
-        body: "orders.user_id points at a user who is gone, and the join drops the money. Or ON DELETE CASCADE was copied from a tutorial and deleting a test user removes real invoices. Separately, UUIDv4 primary keys on a busy InnoDB table insert into random leaf pages, split them, and the buffer pool stops holding a working set.",
+        body: "orders.user_id points at a user who is gone, and the join drops the money. Or ON DELETE CASCADE was copied from a tutorial and deleting a test user removes real invoices. Separately, random UUIDv4 primary keys fragment B-tree index leaf pages on insert, hurting buffer cache locality.",
       },
       {
         phase: "Workable fix",
@@ -116,7 +116,7 @@ export const schemaConcepts: Concept[] = [
 
 ALTER TABLE orders
   ADD CONSTRAINT orders_amount_pos CHECK (amount > 0);`,
-        tradeoff: "Time-ordered keys append to the rightmost leaf, which is friendly to page splits and can hotspot that one page at extreme insert rates. Random keys spread the writes and fragment the index. Pick the failure you can survive. Partial indexes are Postgres; MySQL expresses a slice with a generated column or a separate table.",
+        tradeoff: "Time-ordered keys append to the rightmost leaf, which is friendly to page splits and can hotspot that one page at extreme insert rates. Random keys spread the writes and fragment the index. Pick the failure you can survive. Partial unique indexes let Postgres enforce uniqueness strictly over live rows without extra shadow tables.",
       },
     ],
   },

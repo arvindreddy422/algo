@@ -12,8 +12,8 @@ export default function SqlCheatSheetPage() {
     <CheatSheetPage
       sheet={sqlSheet}
       accent="sky"
-      eyebrow="Cheat sheet · Standard SQL, MySQL, PostgreSQL"
-      placeholder="Search clauses, functions or tasks… (e.g. left join, rank, upsert)"
+      eyebrow="Cheat sheet · PostgreSQL SQL"
+      placeholder="Search clauses, functions or patterns… (e.g. sargable, lateral, keyset, CONCURRENTLY, EXPLAIN)"
       related={{ href: "/cheatsheets/postgresql", label: "PostgreSQL cheat sheet" }}
       singleColumn
     />

@@ -43,7 +43,7 @@ export const methodPages: DesignPage[] = [
       },
       {
         type: "p",
-        text: "A notes app and a payments ledger look nothing alike, and they are built with the same moves. You name the nouns that are real. You decide which noun owns which fact. You pick a way to point at a row that will not have to change. You write down the queries before you invent indexes for columns nobody filters on. You decide, per table, whether delete means gone. A large system is a small system that kept its facts straight and then split the storage when one machine was no longer honest about the load. The teams who publish their stories — a shop platform hitting the limit of one MySQL primary, a chat system storing messages by channel and time — did not start by picking a fashionable database. They started with an access pattern and an invariant.",
+        text: "A notes app and a payments ledger look nothing alike, and they are built with the same PostgreSQL design moves: name the nouns that are real, decide which noun owns each fact, pick keys that never have to change, design constraints for the facts that must never be violated, write down the queries before adding indexes, and plan deletes, partitioning, and scaling cleanly when one machine hits its limit.",
       },
       {
         type: "callout",
@@ -53,7 +53,7 @@ export const methodPages: DesignPage[] = [
       },
       {
         type: "p",
-        text: "The examples are PostgreSQL, because that is the engine this site already teaches and because its constraints are strict enough to make the lesson visible. The decisions transfer. Where MySQL or a wide-column store behaves differently, the page says so. Where a company has published what they run, the page cites that and does not invent an engine they never named.",
+        text: "Every schema, data type (`BIGINT IDENTITY`, `TIMESTAMPTZ`, `NUMERIC`, `JSONB`), constraint, and index in this book is **100% PostgreSQL**. Focusing deeply on PostgreSQL lets you build lasting intuition without context-switching across conflicting SQL dialects.",
       },
     ],
   },

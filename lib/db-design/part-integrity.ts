@@ -57,7 +57,7 @@ CREATE TABLE tickets (
       },
       {
         type: "p",
-        text: "InnoDB in MySQL creates an index on a foreign-key column. PostgreSQL does not. The parent-side check can use the parent’s primary key. The child side is your problem: “all loans for this member” and “delete this member and see if any loan remains” both want an index on `loans.member_id`. Without it, deleting a member can sequential-scan `loans`. Add the index. If you also declare the foreign key, you have both the integrity and the lookup. Teams who “don’t use foreign keys for speed” often also forget the index, and they lose both.",
+        text: "PostgreSQL does NOT automatically create an index on a foreign-key column. The parent-side check can use the parent’s primary key, while the child side is your job: “all loans for this member” and “delete this member and check if any loan remains” both need an index on `loans.member_id`. Without it, deleting a member can sequential-scan `loans`. Always pair `REFERENCES` with `CREATE INDEX` on the child FK column.",
       },
       {
         type: "callout",
@@ -103,7 +103,7 @@ CREATE TABLE tickets (
       },
       {
         type: "p",
-        text: "Prefer `text`. Add `CHECK (char_length(name) BETWEEN 1 AND 200)` when there is a real limit. `varchar(255)` is a limit copied from an old MySQL index rule, and it rejects a legitimate value while protecting you from nothing. Use `char(2)` and `char(3)` for codes whose length is defined by a standard. Do not store a boolean as `'Y'` and `'N'`. A boolean is a boolean. A status that can be draft, open, or closed is not a boolean either, and it is not a char of one letter. Letters multiply. Someone inserts `'y'`, `'yes'`, and `'1'`.",
+        text: "Prefer `text`. Add `CHECK (char_length(name) BETWEEN 1 AND 200)` when there is a real limit. `varchar(255)` is an arbitrary legacy habit in PostgreSQL with zero storage or performance benefit over `text` (`varlena`). Use `char(2)` / `char(3)` only for fixed standard codes like ISO currencies, and real `boolean` instead of `'Y'`/`'N'` flags.",
       },
       {
         type: "h",

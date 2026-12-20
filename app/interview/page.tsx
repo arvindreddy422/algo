@@ -109,13 +109,13 @@ export default function InterviewHubPage() {
             <ArrowRight className="mt-1 hidden h-5 w-5 shrink-0 text-violet-700 transition-transform group-hover:translate-x-0.5 dark:text-violet-300 sm:block" />
           </Link>
           <Link
-            href="/cheatsheets/system-design"
+            href="/hld"
             className="group flex items-start gap-4 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm transition-colors hover:border-violet-400 hover:bg-violet-50/60 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-violet-700 dark:hover:bg-violet-950/20"
           >
             <span className="min-w-0 flex-1">
               <span className="block text-xl font-semibold text-zinc-950 dark:text-white">System design (HLD)</span>
               <span className="mt-1 block text-[16px] leading-7 text-zinc-600 dark:text-zinc-300">
-                Capacity math, caching failure modes, queues/outbox, and end-to-end architecture walkthroughs for SDE-2/3 interviews.
+                23-page HLD Study Book (Vol 1 &amp; 2, ByteByteGo, Hello Interview): 1-to-10M progressive evolution, diagrams, math, and 15 practice systems with hidden solutions.
               </span>
             </span>
             <ArrowRight className="mt-1 hidden h-5 w-5 shrink-0 text-violet-700 transition-transform group-hover:translate-x-0.5 dark:text-violet-300 sm:block" />

@@ -196,8 +196,8 @@ CREATE TABLE audit_events_2026_12
         caption: "How distributed engines coordinate state when one primary is no longer enough.",
         headers: ["Mechanism", "How it works", "Real-world trade-off"],
         rows: [
-          ["Consensus (Raft / Paxos)", "Leader elected by majority; writes replicate to quorum (`> N/2`) before commit.", "Survives minority node loss without split-brain; adds WAN RTT if cross-AZ/region."],
-          ["Leaderless Quorums (Dynamo)", "Client writes to `W` nodes and reads from `R` nodes where `W + R > N`.", "High write availability; concurrent writes leave siblings needing read-repair or LWW."],
+          ["Consensus (Patroni + etcd/Raft)", "Leader elected by quorum; prevents split-brain automated failover when PostgreSQL primary fails.", "Adds consensus dependency for HA failover; keep synchronous_commit tuned to RPO needs."],
+          ["Streaming & Logical Replication", "Physical WAL stream keeps full read replicas in sync; logical replication streams row changes by publication.", "Async replicas lag (LSN gap); logical replication powers zero-downtime major upgrades & CDC."],
           ["Consistent Hashing", "Keys and nodes sit on a hash ring (with virtual nodes) to minimize key movement on resize.", "Range scans scatter across all shards; hot keys still overload one shard."],
           ["Two-Phase Commit (2PC)", "Coordinator runs Prepare (participants fsync & lock) then Commit.", "Coordinator crash leaves participants holding locks in-doubt; prefer Outbox/Saga across services."],
         ],

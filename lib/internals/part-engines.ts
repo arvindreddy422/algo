@@ -26,7 +26,7 @@ export const enginePages: BookPage[] = [
           ["Read path", "One descent, one leaf, and for PostgreSQL a heap fetch.", "Check the memtable and each level until the newest version of the key appears."],
           ["Range scan", "Walk the linked leaves.", "Merge-iterate several runs."],
           ["Amplification", "Write amplification from page splits and full-page WAL images.", "Write amplification from compaction. Read amplification from many runs. Space amplification from old versions not yet compacted."],
-          ["Where you meet it", "PostgreSQL nbtree, InnoDB, WiredTiger.", "RocksDB, Cassandra, CockroachDB’s Pebble, many log stores."],
+          ["In PostgreSQL", "Default B-tree (`nbtree`), plus GIN / GiST / BRIN.", "Append-only partitioned log tables + `BRIN` (no external LSM store needed for most workloads)."],
         ],
       },
       {
@@ -37,7 +37,7 @@ export const enginePages: BookPage[] = [
         type: "callout",
         tone: "say",
         title: "SDE-3 sentence",
-        text: "I keep PostgreSQL for the transactional state I update in place and query with indexes. I reach for an LSM when the workload is a huge append-mostly key space and the read can tolerate checking a few sorted runs. I do not migrate because a benchmark said LSM is faster.",
+        text: "I keep PostgreSQL for all transactional workloads using B-trees for selective lookups, GIN for JSONB/FTS, and partitioned append-only tables with tiny BRIN indexes for high-ingest time-series logs—avoiding the operational overhead of running a separate database unless single-primary write IOPS is genuinely exhausted.",
       },
       {
         type: "h",

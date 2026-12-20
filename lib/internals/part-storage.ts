@@ -28,7 +28,7 @@ export const storagePages: BookPage[] = [
         type: "ul",
         items: [
           "The heap is unordered. INSERT puts the tuple on a page that has room, often near the end (tracked by the Free Space Map). A primary key does not keep the heap sorted.",
-          "InnoDB is different, and interviewers mix them up. InnoDB’s primary key is a clustered B+ tree: the row lives in the leaf. PostgreSQL keeps the row in the heap and stores the ctid in every index.",
+          "PostgreSQL keeps row versions in unordered heap pages and stores the physical tuple pointer (ctid: page + slot) in every index—including the primary key.",
           "Every PostgreSQL heap tuple carries a ~24-byte header (`t_xmin`, `t_xmax`, `t_ctid`, infomask flags, and a null bitmap). Columns are aligned on 8-byte boundaries (MAXALIGN) on 64-bit CPUs, so column order changes row size on disk.",
           "CLUSTER rewrites the heap into the order of one index. Later updates and inserts do not preserve that order.",
           "A wide column can leave the page. TOAST stores oversized values in a side table and leaves a pointer in the heap tuple. That page is later.",
@@ -218,7 +218,7 @@ class ClockBufferPool:
       },
       {
         type: "p",
-        text: "**OS Page Cache vs `O_DIRECT`**: PostgreSQL uses standard buffered OS I/O by default (`read`/`write`), so a page can sit in both `shared_buffers` and the Linux page cache (double buffering). InnoDB commonly uses `O_DIRECT` to bypass the OS cache and give almost all RAM to its own buffer pool. PostgreSQL relies on the OS cache for sequential prefetching and write coalescing, though direct I/O flags (`io_method` / `debug_io_direct`) exist in modern releases.",
+        text: "**OS Page Cache + `shared_buffers`**: PostgreSQL uses standard buffered OS I/O by default (`read`/`write`), so pages live in both `shared_buffers` (~25% RAM) and the Linux page cache (controlled via `effective_cache_size`). PostgreSQL relies on the OS cache for sequential prefetching and write coalescing, with direct I/O flags (`io_method` / `debug_io_direct`) available in modern releases.",
       },
     ],
   },

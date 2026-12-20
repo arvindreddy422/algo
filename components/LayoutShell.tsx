@@ -20,6 +20,8 @@ export function LayoutShell({
     pathname.startsWith("/internals") ||
     pathname === "/lld" ||
     pathname.startsWith("/lld/") ||
+    pathname === "/hld" ||
+    pathname.startsWith("/hld/") ||
     pathname.startsWith("/db-design");
 
   if (isBarePage) {

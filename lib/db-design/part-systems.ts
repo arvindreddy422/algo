@@ -59,22 +59,14 @@ export const systemPages: DesignPage[] = [
     level: "advanced",
     sources: [
       {
-        label: "Horizontally scaling Shop with Vitess — Shopify",
-        href: "https://shopify.engineering/horizontally-scaling-the-rails-backend-of-shop-app-with-vitess",
-      },
-      {
         label: "Partitioning GitHub’s relational databases — GitHub",
         href: "https://blog.github.com/engineering/infrastructure/partitioning-githubs-relational-databases-scale/",
-      },
-      {
-        label: "How Discord stores trillions of messages — Discord",
-        href: "https://discord.com/blog/how-discord-stores-trillions-of-messages",
       },
       {
         label: "A ledger for money movement — Stripe",
         href: "https://stripe.dev/blog/ledger-stripe-system-for-tracking-and-validating-money-movement",
       },
-      { label: "Designing Data-Intensive Applications — Kleppmann", href: "https://dataintensive.net/" },
+      { label: "PostgreSQL partitioning docs", href: "https://www.postgresql.org/docs/current/ddl-partitioning.html" },
     ],
     blocks: [
       {
@@ -87,11 +79,11 @@ export const systemPages: DesignPage[] = [
       },
       {
         type: "p",
-        text: "Shopify’s Shop app ran on MySQL. They split groups of tables onto separate databases first. When one primary was still too big — terabytes, schema changes that took weeks, background work they had to throttle — they sharded with Vitess, a layer that routes MySQL by a sharding key. The relational model stayed. The operational problem was one writer’s disk and migration time. GitHub’s story rhymes. They grouped tables into schema domains in the application, with checks so a query did not quietly join across a future boundary, and only then moved those domains onto more MySQL clusters, again with Vitess. The design work happened before the new hardware: if two tables are always in one transaction, they are not free to land on different shards.",
+        text: "As a PostgreSQL system grows, teams almost always take three measured steps before multi-primary sharding: first **query & index tuning** + **read replicas** for read-heavy endpoints; second **functional domain splitting** (moving noisy logs/telemetry/queues onto their own PostgreSQL cluster so heavy bloat or migrations cannot impact checkout); and third **declarative table partitioning** (`PARTITION BY RANGE (created_at)`) inside Postgres to keep hot B-trees inside RAM and drop expired slices instantaneously.",
       },
       {
         type: "p",
-        text: "Discord’s message store is the contrasting pattern. The hot read is the latest messages in one channel, then older pages. The write is an append. They partitioned Cassandra by channel and a time bucket, with time-ordered ids, so one screen is one partition read. There is no transaction that updates a message and a user’s invoice together. Years later the same model moved from a large Cassandra fleet to fewer ScyllaDB nodes because of tail latency and operations, not because the table shape was wrong. If your product is “rows we join and constrain,” that story is not your license to leave Postgres. If your product is “a huge append-only log keyed by one id, read as a range,” it is the shape to study.",
+        text: "When a single transactional Postgres primary truly hits write IOPS or CPU limits even after partitioning and domain splits, horizontal sharding (application-level routing by `tenant_id` / `user_id` or Citus distributed Postgres) splits the dataset across primaries—making cross-shard foreign keys and joins impossible unless colocated by the shard key.",
       },
       {
         type: "p",
@@ -106,13 +98,9 @@ export const systemPages: DesignPage[] = [
         caption: "Choose by the job. A second store means a second copy and a way for them to disagree.",
         headers: ["Store", "It earns its place", "It is a bad primary for"],
         rows: [
-          ["PostgreSQL or MySQL", "Orders, users, inventory, anything with foreign keys and a scandal you must forbid", "A firehose of events you only ever read by one key, once the write rate and the disk say so"],
-          ["A wide-column store (Cassandra, Scylla)", "Huge append-only data, partitioned by the key you always query, tolerant of being slightly stale across keys", "A ledger, a unique email, a join across customers"],
-          ["A document store", "A payload that is the unit of work and is loaded whole, with little constraint across documents", "Facts that must match across documents, unique seats, money"],
-          ["Redis or similar", "Sessions, rate limits, a hot cache you can lose and rebuild", "The only copy of an order"],
-          ["A search engine", "Full text and ranked search", "The source of truth. Rebuild it from the database."],
-          ["A warehouse", "Questions over history, by people who are not the checkout path", "The checkout path"],
-          ["A globally distributed SQL system", "One dataset, strong transactions, writers in more than one region", "A load you have not measured. You are operating a harder system."],
+          ["PostgreSQL (Primary + Replicas)", "Orders, users, inventory, ledgers, queues, JSONB documents, full-text search, partitioning", "Multi-terabyte OLAP scans across billions of historical rows inside the OLTP checkout path"],
+          ["Redis (Read-through Cache)", "Hot read caching, rate limits, ephemeral sessions — always rebuildable from PostgreSQL", "Source of truth for durable orders, payments, or unique invariants"],
+          ["Analytical Warehouse / Read Replica", "Heavy aggregation scans over multi-year event history", "Sub-10ms OLTP checkout transactions"],
         ],
       },
       {

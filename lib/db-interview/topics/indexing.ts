@@ -77,7 +77,7 @@ export const indexingConcepts: Concept[] = [
     because: "The index finds the row pointers, and then the engine reads the heap once per row to pick up two columns the index could have stored.",
     expect: {
       sde1: "The filter index is the win. Know that a typical index scan then fetches the heap row, and that this is acceptable when few rows come back.",
-      sde2: "Add INCLUDE (or rely on InnoDB storing the primary key in every secondary index) so a narrow query can be satisfied from the index, and know when an index-only scan still hits the heap.",
+      sde2: "Add INCLUDE columns so a narrow query can be satisfied by an Index Only Scan, and know when the visibility map still forces a heap fetch.",
     },
     rungs: [
       {
@@ -100,7 +100,7 @@ export const indexingConcepts: Concept[] = [
         phase: "Optimal",
         bar: "sde2",
         title: "Cover the narrow query you actually run",
-        body: "In Postgres, CREATE INDEX ON posts (user_id, created_at) INCLUDE (title) stores title in the leaf without changing the sort order. The plan can be an Index Only Scan when the visibility map says every tuple on the page is visible to all transactions. After a wave of updates the map is stale and the executor fetches the heap until vacuum refreshes it. In InnoDB every secondary index leaf stores the primary key, so a query that needs only indexed columns plus the primary key avoids the second lookup into the clustered index. Selecting a column that is in neither place does that lookup.",
+        body: "In Postgres, CREATE INDEX ON posts (user_id, created_at) INCLUDE (title) stores title in the leaf without changing the sort order. The plan can be an Index Only Scan when the visibility map says every tuple on the page is visible to all transactions. After a wave of updates the map is stale and the executor fetches the heap until autovacuum refreshes it. Selecting any column outside the index keys and INCLUDE list always falls back to random heap fetches.",
         sql: `CREATE INDEX posts_user_created_title
   ON posts (user_id, created_at) INCLUDE (title);`,
         tradeoff: "INCLUDE columns do not help you filter or sort; they only avoid the heap fetch. Wider leaves and extra updates are the bill. An index-only scan is a plan you re-check after write bursts, not a guarantee printed on the CREATE INDEX.",
@@ -165,7 +165,7 @@ WHERE o.tenant_id = $1
         phase: "Workable fix",
         bar: "sde1",
         title: "Write the predicate in terms of the stored value",
-        body: "created_at >= '2026-01-01' AND created_at < '2027-01-01' can walk a btree. LIKE 'son%' can walk a btree when the index is ordered by raw character prefixes (MySQL’s default, or Postgres with the C collation or text_pattern_ops). LIKE '%son' cannot, because the leaf order starts at the left of the string. Compare email to a value that is already lowercased if that is what you store, or store the lookup form. Bind a timestamp for a timestamp column and text for a text column.",
+        body: "created_at >= '2026-01-01' AND created_at < '2027-01-01' can walk a btree. LIKE 'son%' can walk a btree in Postgres when the index uses C collation or text_pattern_ops. LIKE '%son' cannot, because the leaf order starts at the left of the string. Compare email to a value that is already lowercased if that is what you store, or store the lookup form. Bind a timestamp for a timestamp column and text for a text column.",
         sql: `SELECT id FROM orders
 WHERE created_at >= TIMESTAMPTZ '2026-01-01'
   AND created_at <  TIMESTAMPTZ '2027-01-01';`,
@@ -214,7 +214,7 @@ WHERE created_at >= TIMESTAMPTZ '2026-01-01'
         phase: "Optimal",
         bar: "sde2",
         title: "Index the slice, and write the constraint you mean",
-        body: "A partial index stores only the queued jobs and stays small: CREATE INDEX jobs_queued ON jobs (run_at) WHERE status = 'queued'. The query must imply that predicate or the planner will ignore the index. Combine it with an expression when both are real: a unique index on LOWER(email) WHERE deleted_at IS NULL. Postgres still treats NULL keys as distinct, so a partial index on (email) WHERE email IS NULL does not collapse two missing emails. One row with a missing email is a unique index on a constant: CREATE UNIQUE INDEX one_missing_email ON users ((true)) WHERE email IS NULL. MySQL has functional indexes and does not have partial indexes; encode the slice as a generated column or a separate queue table.",
+        body: "A partial index stores only the queued jobs and stays small: CREATE INDEX jobs_queued ON jobs (run_at) WHERE status = 'queued'. The query must imply that predicate or the planner will ignore the index. Combine it with an expression when both are real: a unique index on LOWER(email) WHERE deleted_at IS NULL. Postgres still treats NULL keys as distinct, so a partial index on (email) WHERE email IS NULL does not collapse two missing emails. One row with a missing email is a unique index on a constant (or UNIQUE NULLS NOT DISTINCT in PG 15+): CREATE UNIQUE INDEX one_missing_email ON users ((true)) WHERE email IS NULL.",
         sql: `CREATE INDEX jobs_queued_idx ON jobs (run_at)
   WHERE status = 'queued';`,
         tradeoff: "A partial index is invisible to queries that do not include its predicate, so a report on done jobs needs a different plan. The predicate is now part of the schema: change status = 'queued' to status = 'ready' in the app and forget the index, and the workers scan again. Partial indexes are a Postgres tool.",

@@ -36,12 +36,12 @@ export const indexPages: BookPage[] = [
       },
       {
         type: "h",
-        text: "PostgreSQL Heap + ctid vs InnoDB Clustered Primary Key",
+        text: "PostgreSQL Heap + ctid Index Layout",
       },
       {
         type: "figure",
         id: "innodb_vs_pg",
-        caption: "In MySQL InnoDB, the primary key B+ tree leaf IS the row, so secondary indexes store the PK value and pay a second descent. In PostgreSQL, every index—including the PK—stores a heap ctid.",
+        caption: "In PostgreSQL, table rows live in unordered 8 KB heap pages; every index—including the primary key—stores a physical tuple pointer (ctid) pointing back to the heap.",
       },
       {
         type: "py",

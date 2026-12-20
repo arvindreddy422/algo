@@ -65,17 +65,8 @@ export const navGroups: NavGroup[] = [
   {
     label: "Databases",
     items: [
-      { name: "SQL Cheat Sheet", href: "/cheatsheets/sql", icon: Table2 },
-      { name: "PostgreSQL Cheat Sheet", href: "/cheatsheets/postgresql", icon: DatabaseZap },
       {
-        name: "DB Design",
-        href: "/db-design",
-        icon: Compass,
-        isActive: (pathname) =>
-          pathname === "/db-design" || dbDesignParts.some((part) => part.slugs.some((slug) => pathname === `/db-design/${slug}`)),
-      },
-      {
-        name: "SQL Practice",
+        name: "SQL Practice (PG)",
         href: "/sql",
         icon: Database,
         adminOnly: true,
@@ -103,14 +94,23 @@ export const navGroups: NavGroup[] = [
         adminOnly: true,
         isActive: (pathname) => pathname.startsWith("/sql/completed"),
       },
+      { name: "SQL Cheat Sheet (PG)", href: "/cheatsheets/sql", icon: Table2 },
       {
-        name: "Database Internals",
+        name: "DB Design (Postgres)",
+        href: "/db-design",
+        icon: Compass,
+        isActive: (pathname) =>
+          pathname === "/db-design" || dbDesignParts.some((part) => part.slugs.some((slug) => pathname === `/db-design/${slug}`)),
+      },
+      { name: "PostgreSQL Reference", href: "/cheatsheets/postgresql", icon: DatabaseZap },
+      {
+        name: "Postgres Internals",
         href: "/internals",
         icon: BookOpen,
         isActive: (pathname) => pathname.startsWith("/internals"),
       },
       {
-        name: "Database Interviews",
+        name: "Postgres Interviews",
         href: "/interview/databases",
         icon: MessagesSquare,
         isActive: (pathname) => pathname.startsWith("/interview/databases"),
@@ -138,9 +138,15 @@ export const navGroups: NavGroup[] = [
     label: "HLD & System Design",
     items: [
       {
-        name: "System Design & HLD",
-        href: "/cheatsheets/system-design",
+        name: "HLD Study Book",
+        href: "/hld",
         icon: Network,
+        isActive: (pathname) => pathname === "/hld" || pathname.startsWith("/hld/"),
+      },
+      {
+        name: "System Design Cheat Sheet",
+        href: "/cheatsheets/system-design",
+        icon: FileText,
         isActive: (pathname) => pathname.startsWith("/cheatsheets/system-design"),
       },
     ],

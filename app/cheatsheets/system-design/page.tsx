@@ -16,7 +16,7 @@ export default function SystemDesignCheatSheetPage() {
       icon={Network}
       eyebrow="Cheat sheet · Distributed systems & HLD"
       placeholder="Search topics… (e.g. CAP, load balancer, Redis, Kafka, URL shortener)"
-      related={{ href: "/cheatsheets/lld", label: "LLD cheat sheet" }}
+      related={{ href: "/hld", label: "HLD Study Book (23 pages)" }}
     />
   );
 }

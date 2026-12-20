@@ -1,4 +1,4 @@
-import { Boxes, Gauge, HardDrive, Lock, Network, Table2 } from "lucide-react";
+import { Boxes, Gauge, HardDrive, Lock, Network, ShieldAlert, Table2 } from "lucide-react";
 import type { DbTopic, Phase } from "./types";
 import { sqlConcepts } from "./topics/sql";
 import { schemaConcepts } from "./topics/schema";
@@ -6,6 +6,7 @@ import { indexingConcepts } from "./topics/indexing";
 import { concurrencyConcepts } from "./topics/concurrency";
 import { storageConcepts } from "./topics/storage";
 import { scaleConcepts } from "./topics/scale";
+import { backendOpsConcepts } from "./topics/backend-ops";
 
 const REQUIRED: Phase[] = ["Problem", "Workable fix", "Still costly", "Optimal"];
 
@@ -93,21 +94,32 @@ export const dbTopics: DbTopic[] = [
     n: 5,
     slug: "storage-engines",
     short: "Storage",
-    title: "Storage engines and internals",
-    blurb: "What a commit puts on disk, and which on-disk shape matches a read-heavy or write-heavy workload.",
-    sde1: "The engine cache keeps hot pages in memory. An update does not instantly shrink the table.",
-    sde2: "B+ trees versus LSM-trees, the write-ahead log, checkpoints, fsync, and how old MVCC versions get reclaimed.",
+    title: "PostgreSQL storage, WAL & autovacuum",
+    blurb: "Heap pages, ctid, B-tree vs GIN/GiST/BRIN, shared_buffers, HOT updates, WAL checkpoints, and MVCC vacuum.",
+    sde1: "Shared_buffers caches hot pages. Updates create dead tuples until VACUUM marks space reusable.",
+    sde2: "Heap + ctid, HOT updates, GIN/GiST/BRIN choices, WAL full_page_writes, visibility map, and wraparound.",
     icon: HardDrive,
     concepts: storageConcepts,
   }),
   checkTopic({
     n: 6,
+    slug: "backend-ops",
+    short: "Migrations & Drills",
+    title: "Zero-downtime migrations, PITR & incident drills",
+    blurb: "Expand-and-contract DDL, physical WAL backups/PITR, and step-by-step live Postgres outage triage.",
+    sde1: "CONCURRENTLY indexes, lock_timeout, pg_dump vs physical PITR, and inspecting pg_stat_activity.",
+    sde2: "CHECK NOT VALID + VALIDATE, PITR replay, and live drills: '10x latency spike' & 'table locked after deploy'.",
+    icon: ShieldAlert,
+    concepts: backendOpsConcepts,
+  }),
+  checkTopic({
+    n: 7,
     slug: "distributed-scale",
     short: "Scale",
-    title: "Distributed data and backend scaling",
-    blurb: "Replicas, shards, caches, and the fact that two databases cannot share one commit.",
-    sde1: "A cache in front of a hot read, and no N+1 query loop. Reads of your own write do not go to a lagging replica.",
-    sde2: "Replication and lag, sharding, consistency under partitions, pooling, stampedes, and the outbox.",
+    title: "PostgreSQL scaling, pooling, replicas & caching",
+    blurb: "Replicas, LSN lag, PgBouncer pooling, N+1 batching, cache invalidation, and transactional outbox.",
+    sde1: "Cache-aside + N+1 fixes, in-process pooling, and read-your-writes from primary after writes.",
+    sde2: "PgBouncer transaction pooling, LSN-based replica routing, partitioning vs sharding, stampedes, and outbox.",
     icon: Network,
     concepts: scaleConcepts,
   }),

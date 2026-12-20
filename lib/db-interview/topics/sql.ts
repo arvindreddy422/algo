@@ -28,7 +28,7 @@ WHERE o.placed_on = DATE '2026-12-13';`,
       {
         phase: "Still costly",
         title: "Two children at once multiply each other",
-        body: "A LEFT JOIN to payments and a LEFT JOIN to items in the same SELECT crosses those children. Two payments and three items produce six rows, and both sums are wrong. FULL OUTER JOIN is the right shape for “billed versus shipped,” and it is just as easy to mis-group. Postgres has FULL OUTER JOIN; MySQL builds it from a LEFT UNION and a RIGHT anti-join.",
+        body: "A LEFT JOIN to payments and a LEFT JOIN to items in the same SELECT crosses those children. Two payments and three items produce six rows, and both sums are wrong. FULL OUTER JOIN is the right shape for “billed versus shipped,” and it is just as easy to mis-group.",
       },
       {
         phase: "Optimal",
@@ -408,7 +408,7 @@ WHERE rn = 1;`,
         phase: "Optimal",
         bar: "sde2",
         title: "One upsert, and the WHERE guards the terminal state",
-        body: "Postgres INSERT … ON CONFLICT (idempotency_key) DO UPDATE updates the row only when you say so. A WHERE on the existing row can refuse to move a captured charge back to pending. MySQL does the same job with ON DUPLICATE KEY UPDATE. The atomicity comes from the unique index, not from the keyword. A partial unique index matches ON CONFLICT only if you repeat its predicate.",
+        body: "Postgres INSERT … ON CONFLICT (idempotency_key) DO UPDATE updates the row only when you say so. A WHERE on the existing row can refuse to move a captured charge back to pending. The atomicity comes from the unique index, not from the keyword. A partial unique index matches ON CONFLICT only if you repeat its predicate.",
         sql: `INSERT INTO charges (idempotency_key, amount, status)
 VALUES ($1, $2, 'pending')
 ON CONFLICT (idempotency_key) DO UPDATE
