@@ -171,16 +171,40 @@ export default function SqlDashboard() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            href="/cheatsheets/sql"
-            className="bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 px-3.5 py-2 rounded-lg text-sm font-medium hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
+            href="/databases"
+            className="bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
           >
-            SQL Cheat Sheet
+            DB Roadmap
           </Link>
           <Link
             href="/sql/prerequisites"
-            className="bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400 px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-100 dark:hover:bg-blue-500/20 transition-colors"
+            className="bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400 px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-blue-100 dark:hover:bg-blue-500/20 transition-colors"
           >
-            Prerequisites Checklist
+            Prerequisites &amp; Notes
+          </Link>
+          <Link
+            href="/sql/review"
+            className="bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
+          >
+            Review ({reviewDueCount})
+          </Link>
+          <Link
+            href="/sql/bookmarks"
+            className="bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
+          >
+            Bookmarks
+          </Link>
+          <Link
+            href="/sql/completed"
+            className="bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
+          >
+            Completed
+          </Link>
+          <Link
+            href="/cheatsheets/sql"
+            className="bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
+          >
+            SQL Cheat Sheet
           </Link>
         </div>
       </header>

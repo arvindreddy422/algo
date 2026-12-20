@@ -65,12 +65,13 @@ export const navGroups: NavGroup[] = [
   {
     label: "Databases",
     items: [
+      { name: "DB Roadmap (Start)", href: "/databases", icon: Compass },
       {
-        name: "SQL Practice (PG)",
+        name: "1. SQL Practice",
         href: "/sql",
         icon: Database,
         adminOnly: true,
-        isActive: (pathname) => pathname === "/sql" || pathname.startsWith("/sql/problem") || pathname === "/sql/prerequisites",
+        isActive: (pathname) => pathname === "/sql" || pathname.startsWith("/sql/problem") || pathname === "/sql/prerequisites" || pathname === "/sql/bookmarks" || pathname === "/sql/completed",
       },
       {
         name: "SQL Review",
@@ -81,40 +82,26 @@ export const navGroups: NavGroup[] = [
         isActive: (pathname) => pathname.startsWith("/sql/review"),
       },
       {
-        name: "SQL Bookmarks",
-        href: "/sql/bookmarks",
-        icon: Bookmark,
-        adminOnly: true,
-        isActive: (pathname) => pathname.startsWith("/sql/bookmarks"),
-      },
-      {
-        name: "SQL Completed",
-        href: "/sql/completed",
-        icon: CheckCircle,
-        adminOnly: true,
-        isActive: (pathname) => pathname.startsWith("/sql/completed"),
-      },
-      { name: "SQL Cheat Sheet (PG)", href: "/cheatsheets/sql", icon: Table2 },
-      {
-        name: "DB Design (Postgres)",
+        name: "2. DB Design Book",
         href: "/db-design",
-        icon: Compass,
+        icon: Boxes,
         isActive: (pathname) =>
           pathname === "/db-design" || dbDesignParts.some((part) => part.slugs.some((slug) => pathname === `/db-design/${slug}`)),
       },
-      { name: "PostgreSQL Reference", href: "/cheatsheets/postgresql", icon: DatabaseZap },
       {
-        name: "Postgres Internals",
+        name: "3. Postgres Internals",
         href: "/internals",
         icon: BookOpen,
         isActive: (pathname) => pathname.startsWith("/internals"),
       },
       {
-        name: "Postgres Interviews",
+        name: "4. Postgres Interviews",
         href: "/interview/databases",
         icon: MessagesSquare,
         isActive: (pathname) => pathname.startsWith("/interview/databases"),
       },
+      { name: "SQL Cheat Sheet", href: "/cheatsheets/sql", icon: Table2 },
+      { name: "PG Ops Reference", href: "/cheatsheets/postgresql", icon: DatabaseZap },
     ],
   },
   {

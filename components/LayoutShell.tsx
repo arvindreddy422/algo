@@ -22,6 +22,7 @@ export function LayoutShell({
     pathname.startsWith("/lld/") ||
     pathname === "/hld" ||
     pathname.startsWith("/hld/") ||
+    pathname === "/databases" ||
     pathname.startsWith("/db-design");
 
   if (isBarePage) {
