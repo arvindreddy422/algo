@@ -1,3 +1,5 @@
+import type { DsaDiagramId } from "@/components/dsa/DsaDiagrams";
+
 export type SnippetLang =
   | "bash"
   | "plaintext"
@@ -45,6 +47,8 @@ export type CheatSection = {
   id: string;
   title: string;
   intro?: string;
+  diagram?: { id: DsaDiagramId; caption: string };
+  image?: { src: string; alt: string; caption: string };
   quick?: [task: string, command: string][];
   groups: SnippetGroup[];
   added?: boolean;

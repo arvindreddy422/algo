@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Check, Copy, ExternalLink, Search, Server, Sparkles, TriangleAlert, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { RefTable, RenderedSection, RenderedSnippet } from "@/lib/cheatsheets/types";
+import { DsaDiagram } from "@/components/dsa/DsaDiagrams";
 
 type Accent = "orange" | "emerald" | "sky" | "indigo" | "cyan";
 
@@ -273,6 +274,7 @@ export function CheatSheetView({
   versions,
   versionLabel = "v",
   singleColumn = false,
+  fullWidth = false,
 }: {
   sections: RenderedSection[];
   accent: Accent;
@@ -280,6 +282,7 @@ export function CheatSheetView({
   versions?: number[];
   versionLabel?: string;
   singleColumn?: boolean;
+  fullWidth?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState<string>("all");
@@ -332,11 +335,11 @@ export function CheatSheetView({
     <div className="min-w-0 space-y-8">
       <style>{codeStyles}</style>
 
-      <div className="sticky top-0 z-10 -mx-1 space-y-3 bg-gray-50/95 px-1 pb-3 pt-1 backdrop-blur dark:bg-zinc-950/95">
+      <div className="space-y-3 rounded-xl border border-zinc-200/80 bg-white/80 p-3 dark:border-zinc-800 dark:bg-zinc-900/60">
         <div className="flex flex-wrap items-center gap-2">
           <label
             className={cn(
-              "flex min-w-[16rem] flex-1 items-center gap-2 rounded-xl border border-zinc-300 bg-white px-3 py-2.5 shadow-sm ring-4 ring-transparent transition dark:border-zinc-700 dark:bg-zinc-900",
+              "flex min-w-[16rem] flex-1 items-center gap-2 rounded-xl border border-zinc-300 bg-white px-3 py-2 shadow-sm ring-4 ring-transparent transition dark:border-zinc-700 dark:bg-zinc-950",
               tone.ring
             )}
           >
@@ -356,12 +359,25 @@ export function CheatSheetView({
               {shown}/{total}
             </span>
           </label>
+          <select
+            value={active}
+            onChange={(e) => setActive(e.target.value)}
+            aria-label="Filter topic section"
+            className="max-w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm shadow-sm dark:border-zinc-700 dark:bg-zinc-950"
+          >
+            <option value="all">All Topics ({sections.length})</option>
+            {sections.map((section) => (
+              <option key={section.id} value={section.id}>
+                {section.title}
+              </option>
+            ))}
+          </select>
           {versions && versions.length > 0 && (
             <select
               value={version ?? ""}
               onChange={(e) => setVersion(e.target.value ? Number(e.target.value) : null)}
               title="Hide snippets your server version can't run"
-              className="rounded-xl border border-zinc-300 bg-white px-3 py-2.5 text-sm shadow-sm dark:border-zinc-700 dark:bg-zinc-900"
+              className="rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm shadow-sm dark:border-zinc-700 dark:bg-zinc-950"
             >
               <option value="">All versions</option>
               {versions.map((v) => (
@@ -377,32 +393,14 @@ export function CheatSheetView({
               onClick={() => setManaged((m) => !m)}
               title="Hide snippets that need superuser or server file access (RDS, Cloud SQL, Azure…)"
               className={cn(
-                "flex items-center gap-1.5 rounded-xl border px-3 py-2.5 text-sm font-medium shadow-sm transition-colors",
-                managed ? tone.chipActive : cn("border-zinc-300 bg-white text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300", tone.chip)
+                "flex items-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-medium shadow-sm transition-colors",
+                managed ? tone.chipActive : cn("border-zinc-300 bg-white text-zinc-700 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300", tone.chip)
               )}
             >
               <Server className="h-4 w-4" />
               Managed service
             </button>
           )}
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          {[{ id: "all", title: "All", added: false }, ...sections].map((section) => (
-            <button
-              key={section.id}
-              type="button"
-              onClick={() => setActive(section.id)}
-              className={cn(
-                "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-                active === section.id
-                  ? tone.chipActive
-                  : cn("border-zinc-300 bg-white text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300", tone.chip)
-              )}
-            >
-              {section.title}
-              {section.added && <Sparkles className="ml-1 inline h-3 w-3 text-violet-500" />}
-            </button>
-          ))}
         </div>
       </div>
 
@@ -424,10 +422,22 @@ export function CheatSheetView({
             )}
           </h2>
           {section.intro && (
-            <p className="max-w-3xl text-[15px] leading-7 text-zinc-600 dark:text-zinc-400">
+            <p className={fullWidth ? "text-[15px] leading-7 text-zinc-600 dark:text-zinc-400" : "max-w-3xl text-[15px] leading-7 text-zinc-600 dark:text-zinc-400"}>
               <InlineRich text={section.intro} />
             </p>
           )}
+
+          {section.image && (
+            <figure className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={section.image.src} alt={section.image.alt} className="w-full h-auto bg-white" />
+              <figcaption className="border-t border-zinc-200 px-4 py-2 text-[12.5px] leading-5 text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+                <InlineRich text={section.image.caption} />
+              </figcaption>
+            </figure>
+          )}
+
+          {section.diagram && <DsaDiagram id={section.diagram.id} caption={section.diagram.caption} />}
 
           {section.quick.length > 0 && (
             <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800">

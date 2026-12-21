@@ -18,6 +18,7 @@ export default function AtCoderCheatSheetPage() {
       placeholder="Search AtCoder tiers, EDPC, PyPy3 or sites… (e.g. EDPC, Kenkoooo, USACO, VisuAlgo)"
       related={{ href: "/cheatsheets/python-dsa", label: "Python DSA Arsenal" }}
       singleColumn
+      fullWidth
     />
   );
 }

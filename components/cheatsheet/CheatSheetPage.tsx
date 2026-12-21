@@ -47,6 +47,7 @@ export async function CheatSheetPage({
   related,
   tools,
   singleColumn = false,
+  fullWidth = false,
 }: {
   sheet: CheatSheet;
   accent: Accent;
@@ -58,6 +59,7 @@ export async function CheatSheetPage({
   related?: { href: string; label: string };
   tools?: ReactNode;
   singleColumn?: boolean;
+  fullWidth?: boolean;
 }) {
   const sections = await renderSections(sheet);
   const guide = readGuide(sheet);
@@ -70,14 +72,14 @@ export async function CheatSheetPage({
   );
 
   return (
-    <div className={singleColumn ? "mx-auto max-w-4xl min-w-0 space-y-8 pb-16" : "min-w-0 space-y-8 pb-16"}>
+    <div className={fullWidth ? "w-full min-w-0 space-y-8 pb-16" : singleColumn ? "mx-auto max-w-4xl min-w-0 space-y-8 pb-16" : "min-w-0 space-y-8 pb-16"}>
       <header className={`rounded-3xl border bg-gradient-to-br via-white to-white p-6 shadow-sm dark:via-zinc-950 dark:to-zinc-950 sm:p-8 ${tone.header}`}>
         <p className={`text-sm font-semibold uppercase tracking-[0.18em] ${tone.eyebrow}`}>{eyebrow}</p>
         <h1 className="mt-2 flex items-center gap-3 text-4xl font-semibold tracking-tight text-zinc-950 dark:text-white">
           {Icon && <Icon className={`h-8 w-8 shrink-0 ${tone.eyebrow}`} />}
           {sheet.title}
         </h1>
-        <p className="mt-3 max-w-3xl text-lg leading-8 text-zinc-600 dark:text-zinc-300">{sheet.subtitle}</p>
+        <p className={fullWidth ? "mt-3 text-lg leading-8 text-zinc-600 dark:text-zinc-300" : "mt-3 max-w-3xl text-lg leading-8 text-zinc-600 dark:text-zinc-300"}>{sheet.subtitle}</p>
         <p className="mt-3 text-sm text-zinc-500">
           {sheet.sections.length} sections · {snippetCount} snippets
           {addedCount > 0 ? ` · ${addedCount} added beyond the original` : ""}
@@ -107,6 +109,7 @@ export async function CheatSheetPage({
         versions={versions}
         versionLabel={versionLabel}
         singleColumn={singleColumn}
+        fullWidth={fullWidth}
       />
 
       {guide && (

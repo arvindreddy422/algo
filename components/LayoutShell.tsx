@@ -13,7 +13,11 @@ export function LayoutShell({
   const pathname = usePathname();
   const isBarePage = pathname === "/login" || pathname === "/change-password";
   const isFill = pathname.startsWith("/whiteboard") || pathname.startsWith("/notes") || pathname.startsWith("/pdfs");
+  const isFullWidth =
+    pathname === "/cheatsheets/python-dsa" ||
+    pathname === "/cheatsheets/atcoder";
   const isWide =
+    isFullWidth ||
     pathname.startsWith("/golang") ||
     pathname.startsWith("/cheatsheets") ||
     pathname.startsWith("/interview") ||
@@ -42,7 +46,7 @@ export function LayoutShell({
         {isFill ? (
           children
         ) : (
-          <div className={isWide ? "max-w-6xl mx-auto min-w-0" : "max-w-5xl mx-auto min-w-0"}>{children}</div>
+          <div className={isFullWidth ? "w-full min-w-0" : isWide ? "max-w-6xl mx-auto min-w-0" : "max-w-5xl mx-auto min-w-0"}>{children}</div>
         )}
       </main>
     </div>
