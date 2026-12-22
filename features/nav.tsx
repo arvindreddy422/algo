@@ -28,6 +28,8 @@ import {
   Server,
   Swords,
   Target,
+  Workflow,
+  Container,
 } from "lucide-react";
 import { PARTS as dbDesignParts } from "@/lib/db-design/outline";
 
@@ -169,6 +171,24 @@ export const navGroups: NavGroup[] = [
         href: "/cheatsheets/infra",
         icon: Server,
         isActive: (pathname) => pathname.startsWith("/cheatsheets/infra"),
+      },
+      {
+        name: "GitHub Actions",
+        href: "/cheatsheets/github-actions",
+        icon: Workflow,
+        isActive: (pathname) => pathname.startsWith("/cheatsheets/github-actions"),
+      },
+      {
+        name: "Kubernetes",
+        href: "/cheatsheets/kubernetes",
+        icon: Boxes,
+        isActive: (pathname) => pathname.startsWith("/cheatsheets/kubernetes"),
+      },
+      {
+        name: "Docker & Containers",
+        href: "/cheatsheets/docker",
+        icon: Container,
+        isActive: (pathname) => pathname.startsWith("/cheatsheets/docker"),
       },
       { name: "Linux & Bash", href: "/cheatsheets/bash", icon: SquareTerminal },
       { name: "Git", href: "/cheatsheets/git", icon: GitBranch },

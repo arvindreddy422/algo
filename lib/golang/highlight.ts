@@ -1,7 +1,7 @@
 import { createHighlighter, type Highlighter } from "shiki";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 
-const LANGS = ["go", "bash", "yaml", "sql", "ini", "python", "javascript", "java", "php", "plaintext"] as const;
+const LANGS = ["go", "bash", "yaml", "sql", "ini", "python", "javascript", "java", "php", "dockerfile", "json", "plaintext"] as const;
 
 let pending: Promise<Highlighter> | null = null;
 
@@ -20,6 +20,7 @@ const aliases: Record<string, (typeof LANGS)[number]> = {
   console: "bash",
   zsh: "bash",
   yml: "yaml",
+  docker: "dockerfile",
   text: "plaintext",
   txt: "plaintext",
   golang: "go",

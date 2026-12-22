@@ -10,7 +10,9 @@ export type SnippetLang =
   | "javascript"
   | "go"
   | "java"
-  | "php";
+  | "php"
+  | "dockerfile"
+  | "json";
 
 export type Dialect = "STD" | "MySQL" | "PG" | "SQL Server" | "SQLite";
 
