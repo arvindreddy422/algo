@@ -17,6 +17,7 @@ export default function GitHubActionsCheatSheetPage() {
       eyebrow="Cheat sheet · CI/CD, OIDC & Supply-Chain Security"
       placeholder="Search GitHub Actions… (e.g. workflow_call, OIDC, concurrency, Trivy, pull_request_target)"
       related={{ href: "/cheatsheets/docker", label: "Docker & Containers" }}
+      singleColumn
     />
   );
 }

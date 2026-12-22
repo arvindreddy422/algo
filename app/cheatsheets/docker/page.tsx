@@ -17,6 +17,7 @@ export default function DockerCheatSheetPage() {
       eyebrow="Cheat sheet · Multi-Stage Builds, BuildKit & Runtime Hardening"
       placeholder="Search Docker… (e.g. distroless, BuildKit secret, cap-drop, SIGTERM, 137)"
       related={{ href: "/cheatsheets/kubernetes", label: "Kubernetes Basics" }}
+      singleColumn
     />
   );
 }

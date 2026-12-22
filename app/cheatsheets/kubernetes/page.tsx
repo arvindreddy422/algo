@@ -17,6 +17,7 @@ export default function KubernetesCheatSheetPage() {
       eyebrow="Cheat sheet · Workloads, Probes, Gateway API & Triage"
       placeholder="Search Kubernetes… (e.g. readinessProbe, Gateway API, HPA, CrashLoopBackOff, OOMKilled)"
       related={{ href: "/cheatsheets/github-actions", label: "GitHub Actions Deep Dive" }}
+      singleColumn
     />
   );
 }
