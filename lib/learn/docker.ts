@@ -22,7 +22,10 @@ export const dockerLesson: LearnLesson = {
   },
   prev: { href: "/kubernetes", label: "Prev: Kubernetes (Practical Backend Basics)" },
   next: { href: "/infra", label: "Next: Infra & Production Craft" },
-  relatedLinks: [{ href: "/interview/docker", label: "Docker Interview Bank (60 Q&A)" }],
+  relatedLinks: [
+    { href: "/workshops/docker", label: "Docker & Compose Live Workshop (PPT + Templates)" },
+    { href: "/interview/docker", label: "Docker Interview Bank (60 Q&A)" },
+  ],
   sections: [
     {
       id: "build-mechanics",

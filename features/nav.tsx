@@ -30,6 +30,7 @@ import {
   Target,
   Workflow,
   Container,
+  Presentation,
 } from "lucide-react";
 import { PARTS as dbDesignParts } from "@/lib/db-design/outline";
 
@@ -215,6 +216,23 @@ export const navGroups: NavGroup[] = [
         href: "/interview/docker",
         icon: MessagesSquare,
         isActive: (pathname) => pathname.startsWith("/interview/docker"),
+      },
+    ],
+  },
+  {
+    label: "Live Workshops",
+    items: [
+      {
+        name: "Git & GitHub Workshop",
+        href: "/workshops/git-github",
+        icon: Presentation,
+        isActive: (pathname) => pathname.startsWith("/workshops/git-github"),
+      },
+      {
+        name: "Docker & Compose Workshop",
+        href: "/workshops/docker",
+        icon: Presentation,
+        isActive: (pathname) => pathname.startsWith("/workshops/docker"),
       },
     ],
   },

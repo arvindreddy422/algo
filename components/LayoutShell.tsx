@@ -29,6 +29,7 @@ export function LayoutShell({
     pathname.startsWith("/github-actions") ||
     pathname.startsWith("/kubernetes") ||
     pathname.startsWith("/docker") ||
+    pathname.startsWith("/workshops") ||
     pathname.startsWith("/interview") ||
     pathname.startsWith("/internals") ||
     pathname === "/lld" ||
