@@ -7,14 +7,20 @@ export const githubActionsLesson: LearnLesson = {
   subtitle:
     "How to turn CI workflows from 'runs pytest or go test' into repeatable, fast, and auditable delivery pipelines—covering triggers, reusable workflows, caching, keyless AWS OIDC, security gates, and common attack vectors.",
   accent: "indigo",
-  readTime: "18 min read",
+  readTime: "14 min read",
   objectives: [
-    "Design deterministic job graphs with least-privilege permissions, concurrency cancellation, and explicit outputs.",
-    "Centralize Go and Python CI/CD standards using reusable workflows (`workflow_call`) and composite actions so repos do not drift.",
-    "Cut PR feedback latency and runner spend with language-specific (`setup-go`, `uv`/`pip`) and Docker BuildKit layer caches.",
-    "Authenticate to AWS via short-lived OIDC tokens instead of static IAM keys, and verify trust policies reject unauthorized branches.",
-    "Enforce PR security gates (Gitleaks, `govulncheck`, `pip-audit`/OSV, Trivy), commit-SHA pinning, and protected deployment environments.",
+    "Control execution cleanly with `on` triggers, PR-only `concurrency` cancellation, least-privilege `permissions`, and `needs` outputs.",
+    "Centralize Go & Python standards in `workflow_call` reusable workflows and composite actions without repo copy-paste drift.",
+    "Cut PR latency with `setup-go`, Python `uv`/`pip`, and Docker BuildKit `type=gha` layer caches.",
+    "Replace static AWS keys with **OIDC** (`token.actions.githubusercontent.com`), scoping IAM `sub` to exact repo + branch/environment.",
+    "Enforce PR security gates (Gitleaks, `govulncheck`, `pip-audit`/OSV, Trivy), 40-char commit-SHA pinning, and Environment reviewers.",
   ],
+  heroImage: {
+    src: "/images/infra/github-actions-oidc-pipeline.jpg",
+    alt: "GitHub Actions Auditable CI/CD and AWS OIDC Pipeline",
+    caption: "End-to-end pipeline: triggers & concurrency guards -> reusable `workflow_call` + security gates -> keyless AWS OIDC -> protected environments.",
+  },
+  prev: { href: "/git", label: "Prev: Git & Version Control" },
   next: { href: "/kubernetes", label: "Next: Kubernetes (Practical Backend Basics)" },
   sections: [
     {

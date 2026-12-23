@@ -11,7 +11,7 @@ export const atcoderSheet: CheatSheet = {
       id: "why-atcoder",
       title: "01 · Why AtCoder Beats Codeforces for DSA Rounds",
       intro:
-        "If your only goal is cracking **Google, Meta, Rubrik, Rippling, ByteDance, and top startups** (not chasing ICPC / Grandmaster CP rating), [AtCoder](https://atcoder.jp/) builds pure algorithmic muscle without math-puzzle noise. Pair it directly with [Python DSA Weapons & Arena](/cheatsheets/python-dsa).",
+        "If your only goal is cracking **Google, Meta, Rubrik, Rippling, ByteDance, and top startups** (not chasing ICPC / Grandmaster CP rating), [AtCoder](https://atcoder.jp/) builds pure algorithmic muscle without math-puzzle noise. Pair it directly with [Python DSA Weapons & Arena](/python-dsa).",
       quick: [
         ["AtCoder Beginner Contests Archive", "[Open ABC Archive (C & D sweet spot)](https://atcoder.jp/contests/archive?ratedType=1)"],
         ["Kenkoooo Problems Table", "[Browse Difficulty-Colored Table](https://kenkoooo.com/atcoder/#/table/)"],
@@ -187,7 +187,7 @@ EOF`,
                 ["[CSES Problem Set](https://cses.fi/problemset/)", "Canonical textbook problems (Sorting/Searching, DP, Graphs, Trees)", "Treat CSES as your **reference encyclopedia**—solve 5–8 problems per core section in Python/PyPy."],
                 ["[USACO Guide Silver](https://usaco.guide/silver/) & [Gold](https://usaco.guide/gold/)", "Best free structured **reading** chapters on invariants", "Read Silver (Prefix Sums, Two Pointers, Binary Search on Answer, Flood Fill, Graphs) and Gold (DP, DSU, Shortest Paths) when concepts feel hazy."],
                 ["[VisuAlgo](https://visualgo.net/en) ([Heap](https://visualgo.net/en/heap), [SSSP](https://visualgo.net/en/sssp), [UFDS](https://visualgo.net/en/ufds), [SegTree](https://visualgo.net/en/segmenttree))", "Live step-by-step interactive **visualizations** of pointers, heaps, graphs & trees", "Watch 5 minutes of VisuAlgo *before* coding—seeing queues/arrays mutate makes structures click effortlessly."],
-                ["[LeetCode](https://leetcode.com/problemset/) + [DSA Dashboard](/) + [Python DSA Arsenal](/cheatsheets/python-dsa)", "Function-signature problems (`TreeNode`, Linked Lists, OOP DS design for Meta/Rubrik/Rippling)", "Keep AtCoder for clean algos/DP, and [DSA Dashboard](/) + [LeetCode](https://leetcode.com/problemset/) for Trees, Linked Lists, and DS Design."],
+                ["[LeetCode](https://leetcode.com/problemset/) + [DSA Dashboard](/) + [Python DSA Arsenal](/python-dsa)", "Function-signature problems (`TreeNode`, Linked Lists, OOP DS design for Meta/Rubrik/Rippling)", "Keep AtCoder for clean algos/DP, and [DSA Dashboard](/) + [LeetCode](https://leetcode.com/problemset/) for Trees, Linked Lists, and DS Design."],
                 ["[CP-Algorithms](https://cp-algorithms.com/) & [Python Stdlib Docs](https://docs.python.org/3/library/index.html)", "Deep proofs for Segment Tree, Fenwick BIT, Rolling Hash, Dijkstra", "Open only for targeted deep dives (Google/ByteDance Hard prep)—never read cover-to-cover."],
               ],
             },
@@ -196,7 +196,7 @@ EOF`,
             {
               title: "What AtCoder does NOT cover (Practice these in App Queue & LeetCode!)",
               lang: "plaintext",
-              desc: "Jump directly to [DSA Dashboard](/), [LeetCode](https://leetcode.com/problemset/), and [Python DSA Arsenal](/cheatsheets/python-dsa) for these 4 interview-specific categories.",
+              desc: "Jump directly to [DSA Dashboard](/), [LeetCode](https://leetcode.com/problemset/), and [Python DSA Arsenal](/python-dsa) for these 4 interview-specific categories.",
               code: `AtCoder omits (must practice on LeetCode / App Queue):
   1. Pointer manipulation: Linked Lists (reverse k-group, LRU doubly linked list, merge k lists).
   2. Binary Tree objects (TreeNode): LCA, vertical order, serialize/deserialize, BST validate/delete.
@@ -250,7 +250,7 @@ Sun:  OFF or light error-log / Python DSA Arsenal skim (rest consolidates memory
               rows: [
                 ["Staring blankly at `D`/`Medium` for 45 min", "Missing prerequisite pattern (e.g., Dijkstra before BFS is automatic)", "Drop 200 rating points on [Kenkoooo](https://kenkoooo.com/atcoder/#/table/) or read [USACO Guide Silver](https://usaco.guide/silver/) first"],
                 ["Understand editorial, still can't code next week", "Read passively instead of blank-slate re-coding + spaced repetition", "Log 1-line invariant in [Notes](/notes) and use [Review Queue](/review)"],
-                ["Know algorithm, fail with TLE / bugs in Python", "Using `list.pop(0)`, `[[0]*n]*m`, deep recursion in PyPy, or off-by-one binary search", "Drill copy-ready templates on [Python DSA Weapons & Arena](/cheatsheets/python-dsa)"],
+                ["Know algorithm, fail with TLE / bugs in Python", "Using `list.pop(0)`, `[[0]*n]*m`, deep recursion in PyPy, or off-by-one binary search", "Drill copy-ready templates on [Python DSA Weapons & Arena](/python-dsa)"],
                 ["Dread opening practice every evening", "Daily goal too big (`4 problems/day` -> burnout)", "Check [Daily Log](/daily) / [21 Days Plan](/plan) and commit to just **1 quality problem or 2 reviews**"],
               ],
             },

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, CheckCircle2, ExternalLink } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, ExternalLink, TriangleAlert } from "lucide-react";
+import { DsaDiagram } from "@/components/dsa/DsaDiagrams";
 import { InternalsCode } from "@/components/internals/CodeBlock";
 import type { LearnBlock, LearnLesson } from "@/lib/learn/types";
 
@@ -69,6 +70,24 @@ const accentStyles = {
     tocHover: "hover:border-emerald-300 hover:bg-emerald-50/40 dark:hover:border-emerald-700 dark:hover:bg-emerald-950/20",
     sectionNum: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300",
   },
+  sky: {
+    eyebrow: "text-sky-700 dark:text-sky-300",
+    badge: "bg-sky-100 text-sky-800 dark:bg-sky-950/70 dark:text-sky-300",
+    tocHover: "hover:border-sky-300 hover:bg-sky-50/40 dark:hover:border-sky-700 dark:hover:bg-sky-950/20",
+    sectionNum: "bg-sky-100 text-sky-800 dark:bg-sky-950/80 dark:text-sky-300",
+  },
+  orange: {
+    eyebrow: "text-orange-700 dark:text-orange-300",
+    badge: "bg-orange-100 text-orange-800 dark:bg-orange-950/70 dark:text-orange-300",
+    tocHover: "hover:border-orange-300 hover:bg-orange-50/40 dark:hover:border-orange-700 dark:hover:bg-orange-950/20",
+    sectionNum: "bg-orange-100 text-orange-800 dark:bg-orange-950/80 dark:text-orange-300",
+  },
+  amber: {
+    eyebrow: "text-amber-700 dark:text-amber-300",
+    badge: "bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300",
+    tocHover: "hover:border-amber-300 hover:bg-amber-50/40 dark:hover:border-amber-700 dark:hover:bg-amber-950/20",
+    sectionNum: "bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300",
+  },
 } as const;
 
 const calloutTone = {
@@ -77,6 +96,18 @@ const calloutTone = {
   tip: "border-sky-200 bg-sky-50/80 dark:border-sky-900 dark:bg-sky-950/30",
   checkpoint: "border-amber-200 bg-amber-50/80 dark:border-amber-900 dark:bg-amber-950/25",
 } as const;
+
+function FigureCard({ src, alt, caption }: { src: string; alt: string; caption: string }) {
+  return (
+    <figure className="my-5 overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt={alt} className="w-full h-auto bg-white" />
+      <figcaption className="border-t border-zinc-200 px-4 py-2.5 text-[13px] leading-5 text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
+        <Rich text={caption} />
+      </figcaption>
+    </figure>
+  );
+}
 
 function BlockList({
   blocks,
@@ -126,14 +157,28 @@ function BlockList({
             </ol>
           );
         }
+        if (block.type === "img") {
+          return <FigureCard key={index} src={block.src} alt={block.alt} caption={block.caption} />;
+        }
+        if (block.type === "diagram") {
+          return <DsaDiagram key={index} id={block.id} caption={block.caption} />;
+        }
         if (block.type === "code") {
           const html = htmlByKey[`${sectionId}-${index}`];
           const label = block.label ?? block.lang.toUpperCase();
           return (
-            <div key={index}>
+            <div key={index} className="space-y-1.5">
               {block.caption && (
-                <p className="mb-1.5 text-[13.5px] leading-6 text-zinc-600 dark:text-zinc-400">
+                <p className="text-[13.5px] leading-6 text-zinc-600 dark:text-zinc-400">
                   <Rich text={block.caption} />
+                </p>
+              )}
+              {block.warn && (
+                <p className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50/80 px-3 py-2 text-[13px] leading-5 text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
+                  <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+                  <span>
+                    <Rich text={block.warn} />
+                  </span>
                 </p>
               )}
               {html ? (
@@ -142,6 +187,17 @@ function BlockList({
                 <pre className="overflow-x-auto rounded-lg border border-zinc-200 bg-zinc-50 p-3 font-mono text-[13px] leading-6 dark:border-zinc-800 dark:bg-zinc-900">
                   {block.code.trim()}
                 </pre>
+              )}
+              {block.output && (
+                <pre className="overflow-x-auto rounded-lg border border-emerald-200/80 bg-emerald-50/60 px-3 py-2 font-mono text-[12.5px] leading-5 text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/25 dark:text-emerald-200">
+                  {block.output.trim()}
+                </pre>
+              )}
+              {block.note && (
+                <p className="text-[13.5px] leading-6 text-zinc-600 dark:text-zinc-400">
+                  <strong className="font-semibold text-zinc-800 dark:text-zinc-200">Why it matters: </strong>
+                  <Rich text={block.note} />
+                </p>
               )}
             </div>
           );
@@ -208,6 +264,27 @@ function BlockList({
             </div>
           );
         }
+        if (block.type === "qa") {
+          const html = htmlByKey[`${sectionId}-qa-${index}`];
+          return (
+            <div key={index} className="space-y-2 rounded-xl border border-zinc-200 bg-white px-4 py-3.5 dark:border-zinc-800 dark:bg-zinc-900/50">
+              <p className="text-[15px] font-semibold text-zinc-950 dark:text-white">
+                <Rich text={block.q} />
+              </p>
+              <p className="text-[14.5px] leading-6 text-zinc-700 dark:text-zinc-300">
+                <Rich text={block.a} />
+              </p>
+              {block.code &&
+                (html ? (
+                  <InternalsCode code={block.code.trim()} html={html} label={(block.lang ?? "bash").toUpperCase()} />
+                ) : (
+                  <pre className="overflow-x-auto rounded-lg bg-zinc-950 p-3 font-mono text-xs text-zinc-100">
+                    {block.code.trim()}
+                  </pre>
+                ))}
+            </div>
+          );
+        }
         return null;
       })}
     </div>
@@ -236,24 +313,47 @@ export function LearnLessonView({
         <h1 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
           {lesson.title}
         </h1>
-        <p className="max-w-[68ch] text-[15.5px] leading-7 text-zinc-600 dark:text-zinc-300">{lesson.subtitle}</p>
+        <p className="max-w-[68ch] text-[15.5px] leading-7 text-zinc-600 dark:text-zinc-300">
+          <Rich text={lesson.subtitle} />
+        </p>
 
-        <div className="rounded-xl border border-zinc-200/90 bg-zinc-50/70 p-4 dark:border-zinc-800 dark:bg-zinc-900/40">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400">
-            What you will learn
-          </p>
-          <ul className="mt-2.5 space-y-1.5">
-            {lesson.objectives.map((objective, idx) => (
-              <li key={idx} className="flex items-start gap-2 text-[14px] leading-6 text-zinc-700 dark:text-zinc-300">
-                <CheckCircle2 className={`mt-1 h-4 w-4 shrink-0 ${tone.eyebrow}`} aria-hidden />
-                <span>
-                  <Rich text={objective} />
-                </span>
-              </li>
+        {lesson.objectives.length > 0 && (
+          <div className="rounded-xl border border-zinc-200/90 bg-zinc-50/70 p-4 dark:border-zinc-800 dark:bg-zinc-900/40">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400">
+              Key takeaways
+            </p>
+            <ul className="mt-2.5 space-y-1.5">
+              {lesson.objectives.map((objective, idx) => (
+                <li key={idx} className="flex items-start gap-2 text-[14px] leading-6 text-zinc-700 dark:text-zinc-300">
+                  <CheckCircle2 className={`mt-1 h-4 w-4 shrink-0 ${tone.eyebrow}`} aria-hidden />
+                  <span>
+                    <Rich text={objective} />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {lesson.relatedLinks && lesson.relatedLinks.length > 0 && (
+          <div className="flex flex-wrap gap-2 pt-1">
+            {lesson.relatedLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:text-zinc-950 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-700 dark:hover:text-white"
+              >
+                <span>{link.label}</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+              </Link>
             ))}
-          </ul>
-        </div>
+          </div>
+        )}
       </header>
+
+      {lesson.heroImage && (
+        <FigureCard src={lesson.heroImage.src} alt={lesson.heroImage.alt} caption={lesson.heroImage.caption} />
+      )}
 
       <nav aria-label="Lesson chapters" className="space-y-2.5">
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400">
@@ -273,9 +373,11 @@ export function LearnLessonView({
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold text-zinc-950 dark:text-white">{section.title}</span>
-                  <span className="mt-0.5 block text-[13px] leading-5 text-zinc-600 dark:text-zinc-400">
-                    {section.summary}
-                  </span>
+                  {section.summary && (
+                    <span className="mt-0.5 block text-[13px] leading-5 text-zinc-600 dark:text-zinc-400">
+                      <Rich text={section.summary} />
+                    </span>
+                  )}
                 </span>
               </a>
             </li>
@@ -294,7 +396,11 @@ export function LearnLessonView({
               </span>
               <div>
                 <h2 className="text-xl font-semibold tracking-tight text-zinc-950 dark:text-white">{section.title}</h2>
-                <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{section.summary}</p>
+                {section.summary && (
+                  <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                    <Rich text={section.summary} />
+                  </p>
+                )}
               </div>
             </div>
 

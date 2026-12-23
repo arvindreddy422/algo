@@ -7,15 +7,21 @@ export const dockerLesson: LearnLesson = {
   subtitle:
     "How to build minimal, reproducible, hardened container images for Go and Python, prevent secret leaks during builds, enforce runtime and supply-chain security gates, and debug Compose stacks and exit codes locally.",
   accent: "emerald",
-  readTime: "16 min read",
+  readTime: "13 min read",
   objectives: [
-    "Use multi-stage builds as a security boundary so compilers, git, shells, and test fixtures never ship in Go or Python runtime images.",
-    "Pin base images by immutable `@sha256` digest, switch to an explicit non-root `USER`, and write clean `.dockerignore` files.",
-    "Speed up rebuilds with BuildKit `--mount=type=cache` and inject private registry tokens safely via `--mount=type=secret` (never `ARG` or `ENV`).",
-    "Apply runtime hardening defaults (no `docker.sock` mount, read-only rootfs, `--cap-drop=ALL`, no-new-privileges) and supply-chain gates (Trivy/Scout, SBOM, signing).",
-    "Debug image bloat with `docker history`, run realistic Compose stacks with healthchecks + `SIGTERM` drain, and triage exit codes (`137`, `139`, `1`).",
+    "Use **multi-stage builds** as a security boundary: static Go (`CGO_ENABLED=0` -> `distroless`) and Python (`uv`/wheels -> `slim`), no compilers/git/shells.",
+    "Pin base images by `@sha256` digest, set non-root `USER` before exec-form `CMD`, and maintain strict `.dockerignore` hygiene.",
+    "Use BuildKit `--mount=type=cache` for speed and `--mount=type=secret` for private tokens—**never** `ARG` or `ENV`.",
+    "Harden runtime (`--read-only` + `tmpfs`, `--cap-drop=ALL`, no `docker.sock`), scan with Trivy/Scout, emit SBOMs, sign images, and rebuild immutably.",
+    "Inspect `docker history`, run Compose stacks with healthchecks + `SIGTERM` drain, and triage exit codes (`137`, `139`, `1`).",
   ],
+  heroImage: {
+    src: "/images/infra/docker-multistage-security.jpg",
+    alt: "Docker Multi-Stage Security Boundary, Runtime Hardening and Exit-Code Triage",
+    caption: "Container lifecycle: `.dockerignore` -> Builder stage (cache/secret mounts) -> Digest-pinned non-root Runtime -> Supply-chain gates & `SIGTERM` drain.",
+  },
   prev: { href: "/kubernetes", label: "Prev: Kubernetes (Practical Backend Basics)" },
+  next: { href: "/infra", label: "Next: Infra & Production Craft" },
   sections: [
     {
       id: "build-mechanics",

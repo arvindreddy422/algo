@@ -7,14 +7,19 @@ export const kubernetesLesson: LearnLesson = {
   subtitle:
     "Treat Kubernetes as a runtime target you can operate, size, and debug—not a cluster-administration exam. Master Deployments, Gateway API routing, Secrets/ESO, the three probes, HPA scaling, Pod isolation, and the interview debugging loop.",
   accent: "cyan",
-  readTime: "20 min read",
+  readTime: "15 min read",
   objectives: [
-    "Explain why production workloads use Deployments and ReplicaSets instead of naked Pods, and configure zero-downtime rolling updates.",
-    "Route internal traffic with ClusterIP and external HTTP traffic with Gateway API (understanding why Gateway API replaces retired Ingress NGINX).",
-    "Separate ConfigMaps from Secrets, and protect credentials with KMS encryption at rest and External Secrets Operator (ESO).",
-    "Configure startup, readiness, and liveness probes correctly so slow boots succeed and DB blips never trigger restart storms.",
-    "Size CPU/memory requests, test HorizontalPodAutoscaler (HPA) under load, harden Pods/NetworkPolicies, and run the 3-step incident debugging loop.",
+    "Avoid naked Pods: use **Deployments & ReplicaSets** (`maxUnavailable: 0, maxSurge: 1`) for self-healing rollouts and instant rollbacks.",
+    "Route internal traffic via `ClusterIP` and HTTP via **Gateway API** (`Gateway` + `HTTPRoute`)—replacing retired Ingress NGINX (March 2026).",
+    "Keep non-sensitive config in `ConfigMap`s; pair base64-only `Secret`s with **KMS encryption at rest** + **AWS Secrets Manager & ESO**.",
+    "Separate `startupProbe` (slow boot), `readinessProbe` (DB ready -> traffic gate), and `livenessProbe` (lightweight local check, never DB).",
+    "Size realistic `requests`, test `HPA` under load, lock down `securityContext` + RBAC + `NetworkPolicy`, and run the 3-step triage loop.",
   ],
+  heroImage: {
+    src: "/images/infra/kubernetes-runtime-flow.jpg",
+    alt: "Kubernetes Runtime Traffic, Probes and Incident Triage Diagram",
+    caption: "Kubernetes backend mental model: Gateway API -> ClusterIP -> Deployment/Pod -> Startup/Readiness/Liveness probes -> 3-step incident loop.",
+  },
   prev: { href: "/github-actions", label: "Prev: GitHub Actions Deep Dive" },
   next: { href: "/docker", label: "Next: Docker & Containers" },
   sections: [

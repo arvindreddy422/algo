@@ -121,7 +121,7 @@ export default function InterviewHubPage() {
             <ArrowRight className="mt-1 hidden h-5 w-5 shrink-0 text-violet-700 transition-transform group-hover:translate-x-0.5 dark:text-violet-300 sm:block" />
           </Link>
           <Link
-            href="/cheatsheets/infra"
+            href="/infra"
             className="group flex items-start gap-4 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm transition-colors hover:border-violet-400 hover:bg-violet-50/60 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-violet-700 dark:hover:bg-violet-950/20"
           >
             <span className="min-w-0 flex-1">

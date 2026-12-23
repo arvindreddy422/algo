@@ -37,10 +37,10 @@ export default function LldCoverPage() {
             <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
           <Link
-            href="/cheatsheets/lld"
+            href="/lld-guide"
             className="inline-flex items-center gap-2 rounded-lg border border-stone-300 px-4 py-2 text-sm font-medium text-stone-800 transition-colors hover:bg-stone-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-900"
           >
-            Cheat sheet
+            Python LLD Guide
           </Link>
         </div>
       </header>

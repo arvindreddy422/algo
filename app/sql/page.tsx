@@ -201,10 +201,10 @@ export default function SqlDashboard() {
             Completed
           </Link>
           <Link
-            href="/cheatsheets/sql"
+            href="/sql-guide"
             className="bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
           >
-            SQL Cheat Sheet
+            SQL Study Guide
           </Link>
         </div>
       </header>

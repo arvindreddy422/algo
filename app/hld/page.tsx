@@ -37,10 +37,10 @@ export default function HldCoverPage() {
             <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
           <Link
-            href="/cheatsheets/system-design"
+            href="/system-design-guide"
             className="inline-flex items-center gap-2 rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-900"
           >
-            HLD Quick Cheat Sheet
+            System Design Guide
           </Link>
         </div>
       </header>

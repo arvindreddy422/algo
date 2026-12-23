@@ -13,13 +13,22 @@ export function LayoutShell({
   const pathname = usePathname();
   const isBarePage = pathname === "/login" || pathname === "/change-password";
   const isFill = pathname.startsWith("/whiteboard") || pathname.startsWith("/notes") || pathname.startsWith("/pdfs");
-  const isFullWidth =
-    pathname === "/cheatsheets/python-dsa" ||
-    pathname === "/cheatsheets/atcoder";
+  const isFullWidth = false;
   const isWide =
-    isFullWidth ||
     pathname.startsWith("/golang") ||
-    pathname.startsWith("/cheatsheets") ||
+    pathname.startsWith("/go-guide") ||
+    pathname.startsWith("/sql-guide") ||
+    pathname.startsWith("/postgresql-ops") ||
+    pathname.startsWith("/lld-guide") ||
+    pathname.startsWith("/system-design-guide") ||
+    pathname.startsWith("/python-dsa") ||
+    pathname.startsWith("/atcoder") ||
+    pathname.startsWith("/infra") ||
+    pathname.startsWith("/linux-bash") ||
+    pathname.startsWith("/git") ||
+    pathname.startsWith("/github-actions") ||
+    pathname.startsWith("/kubernetes") ||
+    pathname.startsWith("/docker") ||
     pathname.startsWith("/interview") ||
     pathname.startsWith("/internals") ||
     pathname === "/lld" ||

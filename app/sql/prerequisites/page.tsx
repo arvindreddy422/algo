@@ -71,10 +71,10 @@ export default function PrerequisitesPage() {
         </p>
         <div className="flex flex-wrap gap-2">
           <Link
-            href="/cheatsheets/sql"
+            href="/sql-guide"
             className="text-xs font-medium px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-900 transition-colors"
           >
-            PostgreSQL SQL Cheat Sheet
+            PostgreSQL SQL Study Guide
           </Link>
           <Link
             href="/db-design"

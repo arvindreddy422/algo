@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img" aria-label="Python LLD and Machine Coding Blueprint">
+  <rect width="1280" height="720" fill="#FFFFFF"/>
+  <text x="640" y="56" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="30" font-weight="700" fill="#1E293B" letter-spacing="1">PYTHON LLD &amp; MACHINE CODING BLUEPRINT</text>
+  <line x1="330" y1="70" x2="950" y2="70" stroke="#334155" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Zone 1: 7-Step Design Loop -->
+  <rect x="48" y="102" width="1184" height="190" rx="16" fill="#E0F2FE" stroke="#38BDF8" stroke-width="2"/>
+  <text x="76" y="138" font-family="ui-sans-serif, system-ui, sans-serif" font-size="18" font-weight="700" fill="#0F172A">1. 7-STEP DESIGN LOOP (EVERY ROUND)</text>
+
+  <rect x="76" y="160" width="210" height="106" rx="12" fill="#FFFFFF" stroke="#0284C7" stroke-width="1.8"/>
+  <text x="181" y="192" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="700" fill="#0F172A">Scope &amp; Actors</text>
+  <text x="181" y="216" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#475569">5 functional rules</text>
+  <text x="181" y="236" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#475569">+ 2 out-of-scope skips</text>
+
+  <path d="M294 213 L330 213" stroke="#334155" stroke-width="2.2" marker-end="url(#arr)"/>
+
+  <rect x="338" y="160" width="225" height="106" rx="12" fill="#FFFFFF" stroke="#0284C7" stroke-width="1.8"/>
+  <text x="450" y="192" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="700" fill="#0F172A">Nouns &amp; Verbs</text>
+  <text x="450" y="216" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#475569">Nouns = Classes</text>
+  <text x="450" y="236" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#475569">Has-a vs. Is-a</text>
+
+  <path d="M571 213 L607 213" stroke="#334155" stroke-width="2.2" marker-end="url(#arr)"/>
+
+  <rect x="615" y="160" width="265" height="106" rx="12" fill="#FFFFFF" stroke="#0284C7" stroke-width="1.8"/>
+  <text x="747" y="192" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="700" fill="#0F172A">Hot Path + Rejections</text>
+  <text x="747" y="216" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#475569">Code failure paths first:</text>
+  <text x="747" y="236" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#475569">full lot, conflict, no stock</text>
+
+  <path d="M888 213 L924 213" stroke="#334155" stroke-width="2.2" marker-end="url(#arr)"/>
+
+  <rect x="932" y="160" width="270" height="106" rx="12" fill="#FFFFFF" stroke="#0284C7" stroke-width="1.8"/>
+  <text x="1067" y="192" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="700" fill="#0F172A">Extension Test</text>
+  <text x="1067" y="216" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#475569">New rule adds a class</text>
+  <text x="1067" y="236" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#475569">instead of rewriting core</text>
+
+  <!-- Zone 2: Core Patterns -->
+  <rect x="48" y="324" width="574" height="346" rx="16" fill="#DCFCE7" stroke="#4ADE80" stroke-width="2"/>
+  <text x="76" y="362" font-family="ui-sans-serif, system-ui, sans-serif" font-size="18" font-weight="700" fill="#0F172A">2. REQUIREMENT-FORCED PATTERNS</text>
+  <rect x="76" y="384" width="518" height="48" rx="10" fill="#FFFFFF" stroke="#22C55E" stroke-width="1.5"/>
+  <text x="96" y="414" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14.5" font-weight="600" fill="#0F172A">Strategy — swap pricing, eviction, or matching rules</text>
+  <rect x="76" y="444" width="518" height="48" rx="10" fill="#FFFFFF" stroke="#22C55E" stroke-width="1.5"/>
+  <text x="96" y="474" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14.5" font-weight="600" fill="#0F172A">State — explicit transitions (Order, Elevator, Hold)</text>
+  <rect x="76" y="504" width="518" height="48" rx="10" fill="#FFFFFF" stroke="#22C55E" stroke-width="1.5"/>
+  <text x="96" y="534" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14.5" font-weight="600" fill="#0F172A">Factory — decouple creation from concrete subclasses</text>
+  <rect x="76" y="564" width="518" height="48" rx="10" fill="#FFFFFF" stroke="#22C55E" stroke-width="1.5"/>
+  <text x="96" y="594" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14.5" font-weight="600" fill="#0F172A">Observer / Command — pub-sub alerts &amp; undoable ops</text>
+
+  <!-- Zone 3: Production Guardrails -->
+  <rect x="658" y="324" width="574" height="346" rx="16" fill="#FEF3C7" stroke="#FBBF24" stroke-width="2"/>
+  <text x="686" y="362" font-family="ui-sans-serif, system-ui, sans-serif" font-size="18" font-weight="700" fill="#0F172A">3. PYTHON PRODUCTION GUARDRAILS</text>
+  <rect x="686" y="384" width="518" height="58" rx="10" fill="#FFFFFF" stroke="#D97706" stroke-width="1.5"/>
+  <text x="706" y="410" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14.5" font-weight="700" fill="#0F172A">SOLID + Composition over Inheritance</text>
+  <text x="706" y="430" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#475569">Inject protocols/ABCs; respect Liskov (no broken overrides)</text>
+  <rect x="686" y="456" width="518" height="58" rx="10" fill="#FFFFFF" stroke="#D97706" stroke-width="1.5"/>
+  <text x="706" y="482" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14.5" font-weight="700" fill="#0F172A">Concurrency: threading.RLock()</text>
+  <text x="706" y="502" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#475569">Protect check-then-act (seat hold, spot assign, rate bucket)</text>
+  <rect x="686" y="528" width="518" height="58" rx="10" fill="#FFFFFF" stroke="#D97706" stroke-width="1.5"/>
+  <text x="706" y="554" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14.5" font-weight="700" fill="#0F172A">Domain Precision: Money in Cents</text>
+  <text x="706" y="574" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#475569">Integer cents + explicit DomainErrors (Conflict, Funds)</text>
+
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+  </defs>
+</svg>

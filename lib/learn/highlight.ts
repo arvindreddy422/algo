@@ -8,9 +8,13 @@ export async function highlightLearnSections(sections: LearnSection[]): Promise<
     sections.map(async (section) => {
       await Promise.all(
         section.blocks.map(async (block, index) => {
-          if (block.type !== "code") return;
-          const html = await highlightCode(block.code.trim(), block.lang);
-          entries.push([`${section.id}-${index}`, html]);
+          if (block.type === "code") {
+            const html = await highlightCode(block.code.trim(), block.lang);
+            entries.push([`${section.id}-${index}`, html]);
+          } else if (block.type === "qa" && block.code) {
+            const html = await highlightCode(block.code.trim(), block.lang ?? "bash");
+            entries.push([`${section.id}-qa-${index}`, html]);
+          }
         })
       );
     })

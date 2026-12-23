@@ -89,7 +89,7 @@ export const roomPages: LldPage[] = [
     title: "A blank file",
     kicker: "Forty minutes. The sheet stays closed. One system, from the actors to the rejection.",
     level: "interview",
-    sources: [{ label: "Daily revision menu — the Python LLD cheat sheet", href: "/cheatsheets/lld" }],
+    sources: [{ label: "Daily revision menu — Python LLD Guide", href: "/lld-guide" }],
     blocks: [
       {
         type: "ul",

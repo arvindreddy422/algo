@@ -30,7 +30,7 @@ FROM orders
 WHERE deleted_at IS NULL
 ORDER BY user_id, created_at DESC NULLS LAST;`,
     appLinks: [
-      { label: "SQL Cheat Sheet · Querying", href: "/cheatsheets/sql#querying" },
+      { label: "SQL Study Guide · Querying", href: "/sql-guide#querying" },
       { label: "DB Design · Core Types & Constraints", href: "/db-design/money-and-time" },
     ],
   },
@@ -52,7 +52,7 @@ FROM orders
 GROUP BY 1
 HAVING COUNT(*) >= 5;`,
     appLinks: [
-      { label: "SQL Cheat Sheet · Aggregations", href: "/cheatsheets/sql#aggregations" },
+      { label: "SQL Study Guide · Aggregations", href: "/sql-guide#aggregations" },
       { label: "PostgreSQL Interviews · SQL", href: "/interview/databases/sql-queries" },
     ],
   },
@@ -76,7 +76,7 @@ LEFT JOIN orders o ON o.customer_id = c.id AND o.status = 'paid'
 WHERE NOT EXISTS (SELECT 1 FROM banned_users b WHERE b.user_id = c.id)
 GROUP BY c.id;`,
     appLinks: [
-      { label: "SQL Cheat Sheet · Joins & Lateral", href: "/cheatsheets/sql#joins-lateral" },
+      { label: "SQL Study Guide · Joins & Lateral", href: "/sql-guide#joins-lateral" },
       { label: "DB Design · Foreign Keys", href: "/db-design/foreign-keys" },
     ],
   },
@@ -97,7 +97,7 @@ SELECT m, user_id, spend
 FROM monthly
 WHERE spend > 10000;`,
     appLinks: [
-      { label: "SQL Cheat Sheet · CTEs", href: "/cheatsheets/sql#ctes-recursive" },
+      { label: "SQL Study Guide · CTEs", href: "/sql-guide#ctes-recursive" },
     ],
   },
   5: {
@@ -121,7 +121,7 @@ WHERE spend > 10000;`,
 )
 SELECT * FROM ranked WHERE dr <= 3;`,
     appLinks: [
-      { label: "SQL Cheat Sheet · Windows", href: "/cheatsheets/sql#windows" },
+      { label: "SQL Study Guide · Windows", href: "/sql-guide#windows" },
     ],
   },
   6: {
@@ -145,7 +145,7 @@ islands AS (
 SELECT user_id, MIN(d) AS start_day, MAX(d) AS end_day, COUNT(*) AS streak_days
 FROM islands GROUP BY user_id, grp ORDER BY streak_days DESC;`,
     appLinks: [
-      { label: "SQL Cheat Sheet · Analytics", href: "/cheatsheets/sql#windows" },
+      { label: "SQL Study Guide · Analytics", href: "/sql-guide#windows" },
     ],
   },
   7: {
@@ -172,7 +172,7 @@ UPDATE jobs j SET status = 'running' FROM next_job WHERE j.id = next_job.id RETU
     appLinks: [
       { label: "PostgreSQL Internals Book", href: "/internals" },
       { label: "Postgres Ops & Incident Drills", href: "/interview/databases/backend-ops" },
-      { label: "PostgreSQL Cheat Sheet", href: "/cheatsheets/postgresql" },
+      { label: "PostgreSQL Ops Guide", href: "/postgresql-ops" },
     ],
   },
 };
