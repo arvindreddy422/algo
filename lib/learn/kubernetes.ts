@@ -22,6 +22,7 @@ export const kubernetesLesson: LearnLesson = {
   },
   prev: { href: "/github-actions", label: "Prev: GitHub Actions Deep Dive" },
   next: { href: "/docker", label: "Next: Docker & Containers" },
+  relatedLinks: [{ href: "/interview/kubernetes", label: "Kubernetes Interview Bank (60 Q&A)" }],
   sections: [
     {
       id: "deployments",

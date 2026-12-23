@@ -22,6 +22,7 @@ export const githubActionsLesson: LearnLesson = {
   },
   prev: { href: "/git", label: "Prev: Git & Version Control" },
   next: { href: "/kubernetes", label: "Next: Kubernetes (Practical Backend Basics)" },
+  relatedLinks: [{ href: "/interview/github-actions", label: "GitHub Actions Interview Bank (60 Q&A)" }],
   sections: [
     {
       id: "core-mechanics",

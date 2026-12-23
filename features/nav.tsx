@@ -192,6 +192,30 @@ export const navGroups: NavGroup[] = [
       },
       { name: "Linux & Bash", href: "/linux-bash", icon: SquareTerminal },
       { name: "Git", href: "/git", icon: GitBranch },
+      {
+        name: "Git Interview Bank",
+        href: "/interview/git",
+        icon: MessagesSquare,
+        isActive: (pathname) => pathname.startsWith("/interview/git"),
+      },
+      {
+        name: "Actions Interview Bank",
+        href: "/interview/github-actions",
+        icon: MessagesSquare,
+        isActive: (pathname) => pathname.startsWith("/interview/github-actions"),
+      },
+      {
+        name: "K8s Interview Bank",
+        href: "/interview/kubernetes",
+        icon: MessagesSquare,
+        isActive: (pathname) => pathname.startsWith("/interview/kubernetes"),
+      },
+      {
+        name: "Docker Interview Bank",
+        href: "/interview/docker",
+        icon: MessagesSquare,
+        isActive: (pathname) => pathname.startsWith("/interview/docker"),
+      },
     ],
   },
   {

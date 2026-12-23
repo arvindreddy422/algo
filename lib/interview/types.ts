@@ -4,8 +4,10 @@ export type InterviewQuestion = {
   hint?: string;
   /** Optional concise model answer shown inside a collapsed disclosure */
   a?: string;
-  /** Optional Go code snippet shown inside the answer disclosure */
+  /** Optional code/command/YAML snippet shown inside the answer disclosure */
   code?: string;
+  /** Language for syntax highlighting (defaults to "go") */
+  lang?: string;
 };
 
 export type InterviewTopic = {
@@ -26,5 +28,7 @@ export type InterviewTrack = {
   slug: string;
   title: string;
   blurb: string;
+  guideHref?: string;
+  guideLabel?: string;
   levels: InterviewLevel[];
 };

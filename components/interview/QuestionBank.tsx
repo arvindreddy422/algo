@@ -35,19 +35,23 @@ export async function QuestionBank({
   track: InterviewTrack;
   questionCount: number;
 }) {
-  const codeJobs: Array<{ key: string; code: string }> = [];
+  const codeJobs: Array<{ key: string; code: string; lang: string }> = [];
   track.levels.forEach((level) => {
     level.topics.forEach((topic) => {
       topic.questions.forEach((item, index) => {
         if (item.code) {
-          codeJobs.push({ key: `${level.id}:${topic.id}:${index}`, code: item.code.trim() });
+          codeJobs.push({
+            key: `${level.id}:${topic.id}:${index}`,
+            code: item.code.trim(),
+            lang: item.lang ?? "go",
+          });
         }
       });
     });
   });
 
   const htmlEntries = await Promise.all(
-    codeJobs.map(async (job) => [job.key, await highlightCode(job.code, "go")] as const)
+    codeJobs.map(async (job) => [job.key, await highlightCode(job.code, job.lang)] as const)
   );
   const htmlByKey = Object.fromEntries(htmlEntries);
 
@@ -72,6 +76,14 @@ export async function QuestionBank({
           {track.levels.length} levels · {questionCount} high-impact questions · answer out loud first, then expand to verify
         </p>
         <nav className="mt-6 flex flex-wrap gap-2">
+          {track.guideHref && (
+            <Link
+              href={track.guideHref}
+              className="rounded-xl bg-violet-600 px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-violet-700"
+            >
+              {track.guideLabel ?? "Open Learning Guide"}
+            </Link>
+          )}
           {track.levels.map((level) => (
             <a
               key={level.id}
@@ -135,7 +147,11 @@ export async function QuestionBank({
                                       </p>
                                     ) : null}
                                     {item.code && codeHtml ? (
-                                      <InternalsCode code={item.code.trim()} html={codeHtml} label="Go" />
+                                      <InternalsCode
+                                        code={item.code.trim()}
+                                        html={codeHtml}
+                                        label={(item.lang ?? "go").toUpperCase()}
+                                      />
                                     ) : null}
                                   </div>
                                 </details>
