@@ -250,8 +250,7 @@ class Board:
                 return r, self._is_win(r, col, disc)
         raise ColumnFull(f"column {col} is full")
 
-    def _is_win(self, r: int, c: str | int, disc: str) -> bool:
-        col = int(c)
+    def _is_win(self, r: int, col: int, disc: str) -> bool:
         for dr, dc in ((0, 1), (1, 0), (1, 1), (1, -1)):
             count = 1
             for sign in (1, -1):

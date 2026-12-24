@@ -3,6 +3,7 @@ import { CODE_REVIEW_DRILLS, COVERING_ARCHETYPES } from "./machine-coding-extras
 import { ladderProblemsPart1 } from "./machine-coding-part1";
 import { ladderProblemsPart2 } from "./machine-coding-part2";
 import type { LadderTier, MachineCodingProblem } from "./machine-coding-types";
+import { FAKE_CLOCK_TEST_SNIPPET } from "./machine-coding-types";
 
 export const LADDER_TIERS: LadderTier[] = [
   {
@@ -58,6 +59,7 @@ export { CODE_REVIEW_DRILLS, COVERING_ARCHETYPES };
 
 export async function highlightMachineCodingLadder(): Promise<Record<string, string>> {
   const jobs: Array<readonly [string, string, string]> = [
+    ["header:test-pattern", FAKE_CLOCK_TEST_SNIPPET, "python"],
     ...MACHINE_CODING_PROBLEMS.map((p) => [p.id, p.code.trim(), "python"] as const),
     ...CODE_REVIEW_DRILLS.flatMap((d) => [
       [`cr:${d.id}:buggy`, d.buggyCode.trim(), d.lang] as const,

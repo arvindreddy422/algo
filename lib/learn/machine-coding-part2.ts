@@ -33,6 +33,7 @@ export const ladderProblemsPart2: MachineCodingProblem[] = [
     ],
     codeCaption: "Zero deadlocks via `ExitStack` + `sorted(seat_ids)` lock ordering and lazy hold expiry.",
     code: `import threading, time
+from collections.abc import Callable
 from contextlib import ExitStack
 from dataclasses import dataclass
 from enum import Enum
@@ -53,7 +54,7 @@ class Seat:
     hold_until: float = 0.0
 
 class BookingService:
-    def __init__(self, seat_ids: list[str], clock=time.monotonic) -> None:
+    def __init__(self, seat_ids: list[str], clock: Callable[[], float] = time.monotonic) -> None:
         self._clock = clock
         self._seats = {sid: Seat(sid) for sid in seat_ids}
         self._locks = {sid: threading.Lock() for sid in seat_ids}
@@ -193,31 +194,43 @@ class GroupLedger:
       { term: "mkdir(path, parents=True)", kind: "Method / Signature", purpose: "Walks segments creating missing `DirNode`s; raises if a `FileNode` blocks an intermediate segment." },
     ],
     codeCaption: "Composite tree + stack-based `.`/`..` path resolution.",
-    code: `class PathError(Exception): ...
+    code: `from dataclasses import dataclass, field
+from typing import Protocol
 
+class PathError(Exception): ...
+
+class FSNode(Protocol):
+    name: str
+
+@dataclass(slots=True)
 class FileNode:
-    def __init__(self, name: str, content: str = "") -> None:
-        self.name, self.content = name, content
+    name: str
+    content: str = ""
 
+@dataclass(slots=True)
 class DirNode:
-    def __init__(self, name: str, parent: "DirNode | None" = None) -> None:
-        self.name = name
-        self.parent = parent or self
-        self.children: dict[str, FileNode | DirNode] = {}
+    name: str
+    parent: "DirNode | None" = None
+    children: dict[str, "FileNode | DirNode"] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        if self.parent is None:
+            self.parent = self
 
 class InMemoryFS:
     def __init__(self) -> None:
-        self.root = DirNode("/")
-        self.cwd = self.root
+        self._root = DirNode("/")
+        self._cwd = self._root
 
     def _walk(self, path: str) -> DirNode | FileNode:
-        cur: DirNode | FileNode = self.root if path.startswith("/") else self.cwd
+        cur: DirNode | FileNode = self._root if path.startswith("/") else self._cwd
         for seg in path.split("/"):
             if not seg or seg == ".":
                 continue
             if not isinstance(cur, DirNode):
                 raise PathError(f"{cur.name} is not a directory")
             if seg == "..":
+                assert cur.parent is not None
                 cur = cur.parent
             else:
                 if seg not in cur.children:
@@ -226,11 +239,12 @@ class InMemoryFS:
         return cur
 
     def mkdir(self, path: str) -> DirNode:
-        cur = self.root if path.startswith("/") else self.cwd
+        cur = self._root if path.startswith("/") else self._cwd
         for seg in path.split("/"):
             if not seg or seg == ".":
                 continue
             if seg == "..":
+                assert cur.parent is not None
                 cur = cur.parent
                 continue
             nxt = cur.children.get(seg)
@@ -283,38 +297,47 @@ class InMemoryFS:
     codeCaption: "Append-only offset log + Condition wakeup + Dead Letter Queue for poison pills.",
     code: `import threading
 from dataclasses import dataclass
+from typing import Protocol
 
 @dataclass(frozen=True, slots=True)
 class Message:
     offset: int
     topic: str
-    payload: dict
+    payload: dict[str, object]
+
+class MessageHandler(Protocol):
+    def handle(self, msg: Message) -> None: ...
 
 class Topic:
     def __init__(self, name: str) -> None:
         self.name = name
-        self.cv = threading.Condition()
-        self.log: list[Message] = []
-        self.dlq: list[tuple[Message, str]] = []
+        self._cv = threading.Condition()
+        self._log: list[Message] = []
+        self._dlq: list[tuple[Message, str]] = []
 
-    def publish(self, payload: dict) -> int:
-        with self.cv:
-            offset = len(self.log)
-            self.log.append(Message(offset, self.name, payload))
-            self.cv.notify_all()
+    @property
+    def dlq(self) -> list[tuple[Message, str]]:
+        with self._cv:
+            return list(self._dlq)
+
+    def publish(self, payload: dict[str, object]) -> int:
+        with self._cv:
+            offset = len(self._log)
+            self._log.append(Message(offset, self.name, payload))
+            self._cv.notify_all()
             return offset
 
     def poll(self, from_offset: int, timeout_s: float = 0.5) -> Message | None:
-        with self.cv:
-            if from_offset >= len(self.log):
-                self.cv.wait(timeout=timeout_s)
-            if from_offset < len(self.log):
-                return self.log[from_offset]
+        with self._cv:
+            if from_offset >= len(self._log):
+                self._cv.wait(timeout=timeout_s)
+            if from_offset < len(self._log):
+                return self._log[from_offset]
             return None
 
     def send_to_dlq(self, msg: Message, reason: str) -> None:
-        with self.cv:
-            self.dlq.append((msg, reason))`,
+        with self._cv:
+            self._dlq.append((msg, reason))`,
     testIdeas: [
       "Two separate consumer groups read the same topic independently from offset `0`.",
       "Poison message failing 3 times lands in `topic.dlq` and does NOT block offset `n + 1`!",
@@ -354,6 +377,7 @@ class Topic:
     ],
     codeCaption: "Heap dispatcher waking on exact deadline or earlier `schedule()` arrival—zero busy-wait.",
     code: `import heapq, threading, time
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 
@@ -361,11 +385,11 @@ from dataclasses import dataclass, field
 class _Item:
     run_at: float
     seq: int
-    fn: object = field(compare=False)
+    fn: Callable[[], object] = field(compare=False)
     cancelled: bool = field(default=False, compare=False)
 
 class TaskScheduler:
-    def __init__(self, workers: int = 4, clock=time.monotonic) -> None:
+    def __init__(self, workers: int = 4, clock: Callable[[], float] = time.monotonic) -> None:
         self._clock = clock
         self._cv = threading.Condition()
         self._heap: list[_Item] = []
@@ -375,7 +399,7 @@ class TaskScheduler:
         self._thread = threading.Thread(target=self._loop, daemon=True)
         self._thread.start()
 
-    def schedule(self, delay_s: float, fn) -> _Item:
+    def schedule(self, delay_s: float, fn: Callable[[], object]) -> _Item:
         with self._cv:
             self._seq += 1
             item = _Item(self._clock() + max(0.0, delay_s), self._seq, fn)
@@ -452,37 +476,43 @@ class Dir(IntEnum):
 
 class ElevatorCar:
     def __init__(self, car_id: int, floor: int = 0) -> None:
-        self.car_id, self.floor, self.dir = car_id, floor, Dir.IDLE
-        self.up: set[int] = set()
-        self.down: set[int] = set()
+        self.car_id = car_id
+        self._floor = floor
+        self._dir = Dir.IDLE
+        self._up: set[int] = set()
+        self._down: set[int] = set()
+
+    @property
+    def floor(self) -> int:
+        return self._floor
 
     def add_stop(self, target: int) -> None:
-        if target == self.floor:
+        if target == self._floor:
             return
-        (self.up if target > self.floor else self.down).add(target)
-        if self.dir is Dir.IDLE:
-            self.dir = Dir.UP if target > self.floor else Dir.DOWN
+        (self._up if target > self._floor else self._down).add(target)
+        if self._dir is Dir.IDLE:
+            self._dir = Dir.UP if target > self._floor else Dir.DOWN
 
     def step(self) -> bool:
-        if self.dir is Dir.UP:
-            if not self.up:
-                self.dir = Dir.DOWN if self.down else Dir.IDLE
+        if self._dir is Dir.UP:
+            if not self._up:
+                self._dir = Dir.DOWN if self._down else Dir.IDLE
                 return False
-            self.floor += 1
-            if self.floor in self.up:
-                self.up.remove(self.floor)
-                if not self.up and not self.down:
-                    self.dir = Dir.IDLE
+            self._floor += 1
+            if self._floor in self._up:
+                self._up.remove(self._floor)
+                if not self._up and not self._down:
+                    self._dir = Dir.IDLE
                 return True
-        elif self.dir is Dir.DOWN:
-            if not self.down:
-                self.dir = Dir.UP if self.up else Dir.IDLE
+        elif self._dir is Dir.DOWN:
+            if not self._down:
+                self._dir = Dir.UP if self._up else Dir.IDLE
                 return False
-            self.floor -= 1
-            if self.floor in self.down:
-                self.down.remove(self.floor)
-                if not self.up and not self.down:
-                    self.dir = Dir.IDLE
+            self._floor -= 1
+            if self._floor in self._down:
+                self._down.remove(self._floor)
+                if not self._up and not self._down:
+                    self._dir = Dir.IDLE
                 return True
         return False`,
     testIdeas: [

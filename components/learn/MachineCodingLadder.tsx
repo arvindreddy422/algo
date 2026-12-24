@@ -17,12 +17,13 @@ import {
 } from "lucide-react";
 import { InternalsCode } from "@/components/internals/CodeBlock";
 import { cn } from "@/lib/utils";
-import type {
-  CodeReviewDrill,
-  CoveringArchetypeRow,
-  LadderTier,
-  LadderTierId,
-  MachineCodingProblem,
+import {
+  FAKE_CLOCK_TEST_SNIPPET,
+  type CodeReviewDrill,
+  type CoveringArchetypeRow,
+  type LadderTier,
+  type LadderTierId,
+  type MachineCodingProblem,
 } from "@/lib/learn/machine-coding-types";
 
 function Rich({ text }: { text: string }) {
@@ -159,6 +160,35 @@ export function MachineCodingLadder({
             </div>
           </div>
         </div>
+
+        <details className="group rounded-xl border border-emerald-200/80 bg-emerald-50/50 dark:border-emerald-900/60 dark:bg-emerald-950/20">
+          <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.1em] text-emerald-900 dark:text-emerald-200 [&::-webkit-details-marker]:hidden">
+            <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
+            <span>5 Senior Python LLD Habits (Why Python Beats Java Boilerplate) + FakeClock Test Template</span>
+          </summary>
+          <div className="space-y-3 border-t border-emerald-200/70 p-4 dark:border-emerald-900/50">
+            <ol className="list-decimal space-y-1.5 pl-5 text-[13.5px] leading-6 text-zinc-800 dark:text-zinc-200">
+              <li>
+                <strong>Type hints on every method signature</strong> (<code className="font-mono">def transfer(...) -&gt; str</code>) — makes contracts as explicit as Java.
+              </li>
+              <li>
+                <strong><code className="font-mono">Protocol</code> (or <code className="font-mono">ABC</code>) for interfaces</strong> — swap strategies/gateways cleanly without brittle inheritance.
+              </li>
+              <li>
+                <strong><code className="font-mono">@dataclass(frozen=True, slots=True)</code> &amp; <code className="font-mono">Enum</code>/<code className="font-mono">IntEnum</code></strong> — immutable DTOs &amp; states in 3 lines.
+              </li>
+              <li>
+                <strong>Explicit domain exceptions &amp; <code className="font-mono">_private</code> state</strong> — invariants live inside entity methods, never mutated externally.
+              </li>
+              <li>
+                <strong>Real concurrency &amp; deterministic tests</strong> — <code className="font-mono">threading.RLock()</code>/<code className="font-mono">Condition</code> + injected <code className="font-mono">clock=time.monotonic</code> + fast <code className="font-mono">FakeClock</code> unit tests:
+              </li>
+            </ol>
+            {htmlById["header:test-pattern"] && (
+              <InternalsCode code={FAKE_CLOCK_TEST_SNIPPET} html={htmlById["header:test-pattern"]} label="PYTHON · TEST TEMPLATE" />
+            )}
+          </div>
+        </details>
 
         <div className="flex flex-wrap gap-2 pt-1">
           <button
