@@ -42,6 +42,12 @@ export default function LldCoverPage() {
           >
             Python LLD Guide
           </Link>
+          <Link
+            href="/machine-coding"
+            className="inline-flex items-center gap-2 rounded-lg border border-stone-300 px-4 py-2 text-sm font-medium text-stone-800 transition-colors hover:bg-stone-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-900"
+          >
+            Machine Coding Ladder (15 Steps + PR Reviews)
+          </Link>
         </div>
       </header>
 

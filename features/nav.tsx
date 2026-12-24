@@ -31,6 +31,7 @@ import {
   Workflow,
   Container,
   Presentation,
+  ListOrdered,
 } from "lucide-react";
 import { PARTS as dbDesignParts } from "@/lib/db-design/outline";
 
@@ -110,6 +111,12 @@ export const navGroups: NavGroup[] = [
   {
     label: "LLD & Machine Coding",
     items: [
+      {
+        name: "Machine Coding Ladder",
+        href: "/machine-coding",
+        icon: ListOrdered,
+        isActive: (pathname) => pathname.startsWith("/machine-coding"),
+      },
       {
         name: "LLD Study Book",
         href: "/lld",
