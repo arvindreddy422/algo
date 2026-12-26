@@ -5,23 +5,21 @@ export const kubernetesLesson: LearnLesson = {
   eyebrow: "Runtime Operations · Learning Guide",
   title: "Kubernetes (Practical Backend Basics)",
   subtitle:
-    "Treat Kubernetes as a runtime target you can operate, size, and debug—not a cluster-administration exam. Master Deployments, Gateway API routing, Secrets/ESO, the three probes, HPA scaling, Pod isolation, and the interview debugging loop.",
+    "Follow the progressive mastery order: (1) App/Deployment Side first (Deployments, Gateway API, ConfigMaps/Secrets, Probes, HPA & Pod Debugging), then (2) Cluster Admin & Internals (Control Plane, CNI/CoreDNS Networking, Scheduling, PDBs & QoS), then (3) K8s Security & Isolation.",
   accent: "cyan",
-  readTime: "15 min read",
+  readTime: "20 min read",
   objectives: [
-    "Avoid naked Pods: use **Deployments & ReplicaSets** (`maxUnavailable: 0, maxSurge: 1`) for self-healing rollouts and instant rollbacks.",
-    "Route internal traffic via `ClusterIP` and HTTP via **Gateway API** (`Gateway` + `HTTPRoute`)—replacing retired Ingress NGINX (March 2026).",
-    "Keep non-sensitive config in `ConfigMap`s; pair base64-only `Secret`s with **KMS encryption at rest** + **AWS Secrets Manager & ESO**.",
-    "Separate `startupProbe` (slow boot), `readinessProbe` (DB ready -> traffic gate), and `livenessProbe` (lightweight local check, never DB).",
-    "Size realistic `requests`, test `HPA` under load, lock down `securityContext` + RBAC + `NetworkPolicy`, and run the 3-step triage loop.",
+    "**Stage 1 (App & Deployment First)**: Master `Deployment`/`ReplicaSet` rollouts, `ClusterIP` & **Gateway API**, `ConfigMap`/`Secret` + ESO, `startup`/`readiness`/`liveness` probes, `HPA`, and the 3-step Pod triage loop.",
+    "**Stage 2 (Admin & Cluster Internals)**: Trace **CNI/eBPF/CoreDNS** traffic (`ndots:5`), **Taints/Tolerations & Anti-Affinity**, `kube-apiserver -> etcd -> scheduler -> kubelet` lifecycle, `StatefulSets`/`DaemonSets`, `PDB`s, and QoS eviction.",
+    "**Stage 3 (K8s Security & Isolation)**: Lock down `securityContext` (non-root, read-only root, dropped caps), disable unnecessary token automounts, apply RBAC least privilege, and enforce `NetworkPolicy`.",
   ],
   heroImage: {
     src: "/images/infra/kubernetes-runtime-flow.jpg",
     alt: "Kubernetes Runtime Traffic, Probes and Incident Triage Diagram",
     caption: "Kubernetes backend mental model: Gateway API -> ClusterIP -> Deployment/Pod -> Startup/Readiness/Liveness probes -> 3-step incident loop.",
   },
-  prev: { href: "/github-actions", label: "Prev: GitHub Actions Deep Dive" },
-  next: { href: "/docker", label: "Next: Docker & Containers" },
+  prev: { href: "/docker", label: "Prev: Docker & Containers" },
+  next: { href: "/cloud-security", label: "Next: Cloud Security & IAM" },
   relatedLinks: [
     { href: "/interview/kubernetes", label: "Kubernetes Interview Bank (60 Q&A)" },
     { href: "/cloud-security", label: "Cloud Security, IAM & Terraform" },
@@ -293,76 +291,9 @@ spec:
       ],
     },
     {
-      id: "security-isolation",
-      title: "Security & Isolation Basics",
-      summary: "Non-root containers, read-only root filesystems, RBAC least privilege, and NetworkPolicies to stop lateral movement.",
-      blocks: [
-        {
-          type: "p",
-          text: "If an attacker compromises a single HTTP endpoint in a Pod, default Kubernetes settings often let them write malware to `/tmp` or `/app`, read the auto-mounted Kubernetes API ServiceAccount token, and scan every other database or internal service in the cluster. Four lightweight controls close those doors:",
-        },
-        {
-          type: "ol",
-          items: [
-            "**Non-root execution (`runAsNonRoot: true`, `runAsUser: 10001`)**: Ensures the container cannot mutate system binaries or bind privileged host paths.",
-            "**Read-only root filesystem (`readOnlyRootFilesystem: true`)**: Blocks writing scripts/binaries at runtime. Mount a bounded `emptyDir` (`sizeLimit: 64Mi`) at `/tmp` if the app needs scratch space, and set `allowPrivilegeEscalation: false` + `capabilities: { drop: [\"ALL\"] }`.",
-            "**RBAC least privilege**: Set `automountServiceAccountToken: false` on normal web APIs that never talk to the Kubernetes API. When an app genuinely needs cluster access, bind a `Role` scoped to specific `resources` and `resourceNames`.",
-            "**`NetworkPolicy`**: By default, all Pods in Kubernetes can talk to all other Pods across namespaces. A `NetworkPolicy` restricts ingress (only from the gateway namespace) and egress (only to Postgres port 5432 and `kube-dns` UDP/TCP 53) to limit lateral movement.",
-          ],
-        },
-        {
-          type: "code",
-          lang: "yaml",
-          label: "YAML · Hardened SecurityContext & NetworkPolicy",
-          caption: "Pod-level isolation plus an ingress/egress `NetworkPolicy` (always allow DNS port 53 when restricting egress!).",
-          code: `# Inside Pod spec:
-automountServiceAccountToken: false
-securityContext:
-  runAsNonRoot: true
-  runAsUser: 10001
-  seccompProfile:
-    type: RuntimeDefault
-containers:
-  - name: api
-    securityContext:
-      allowPrivilegeEscalation: false
-      readOnlyRootFilesystem: true
-      capabilities: { drop: ["ALL"] }
-    volumeMounts:
-      - { name: tmp, mountPath: /tmp }
-volumes:
-  - name: tmp
-    emptyDir: { sizeLimit: 64Mi }
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: orders-api-netpol
-  namespace: prod
-spec:
-  podSelector:
-    matchLabels: { app: orders-api }
-  policyTypes: [Ingress, Egress]
-  ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels: { kubernetes.io/metadata.name: ingress-gw }
-      ports: [{ protocol: TCP, port: 8080 }]
-  egress:
-    - to:
-        - podSelector: { matchLabels: { app: postgres } }
-      ports: [{ protocol: TCP, port: 5432 }]
-    - to:
-        - namespaceSelector: {}
-          podSelector: { matchLabels: { k8s-app: kube-dns } }
-      ports: [{ protocol: UDP, port: 53 }]`,
-        },
-      ],
-    },
-    {
       id: "debugging-and-scope",
-      title: "Incident Debugging Loop, What to Skip & Checkpoint",
-      summary: "The 3 commands interviewers expect you to run first during a Pod incident, what to defer for now, and a local kind/k3d exercise.",
+      title: "App/Pod Incident Debugging Loop & kind Checkpoint",
+      summary: "The 3 commands interviewers expect you to run first during a Pod incident, exit codes, and a local kind/k3d broken-DB drain exercise.",
       blocks: [
         {
           type: "p",
@@ -380,17 +311,17 @@ spec:
           type: "code",
           lang: "bash",
           label: "BASH · 3-Step Incident Debugging Loop",
-          caption: "Run these in order before guessing at YAML fixes. Check `kubectl get endpoints <svc>` if Pods are Running but traffic returns 503.",
+          caption: "Run these in order before guessing at YAML fixes. Check `kubectl get endpointslices -l kubernetes.io/service-name=orders-api` if Pods are Running but traffic returns 503.",
           code: `kubectl get pods,svc,events --sort-by='.lastTimestamp'
 kubectl describe pod orders-api-7d9f8c6b4-x2k9p
 kubectl logs orders-api-7d9f8c6b4-x2k9p --previous --tail=100
-kubectl get endpoints orders-api`,
+kubectl get endpointslices -l kubernetes.io/service-name=orders-api`,
         },
         {
           type: "callout",
           tone: "tip",
-          title: "What to skip for now",
-          text: "Do not spend study time on topics that rarely help backend application engineers early on:",
+          title: "What to skip during Stage 1 (Deployment focus)",
+          text: "Finish mastering Pods, Probes, Services, and Triage above before jumping into deep cluster operations:",
           items: [
             "Building multi-node clusters by hand (`kubeadm` deep dives, PKI certificate rotation, or CKA trivia).",
             "Tuning heavy service meshes (Istio/Linkerd mTLS/EnvoyFilter internals) before you can comfortably debug CoreDNS, probes, and HPA.",
@@ -404,8 +335,55 @@ kubectl get endpoints orders-api`,
           items: [
             "Spin up a local cluster (`kind create cluster` or `k3d cluster create`) and load your container image.",
             "Deploy your app with `maxUnavailable: 0`, `startupProbe`, `readinessProbe` (`/readyz` checking DB), `livenessProbe` (`/healthz` local only), and an `HPA`.",
-            "Intentionally break the database connection string during a rollout or on a Pod, then watch `kubectl get pods,endpoints -w`: confirm the broken Pod fails readiness, receives **zero** traffic (removed from `Endpoints`), healthy Pods stay up without restarting, and traffic drains cleanly.",
+            "Intentionally break the database connection string during a rollout or on a Pod, then watch `kubectl get pods,endpointslices -w`: confirm the broken Pod fails readiness, receives **zero** traffic, healthy Pods stay up without restarting, and traffic drains cleanly.",
           ],
+        },
+      ],
+    },
+    {
+      id: "cluster-networking-scheduling",
+      title: "Admin Internals: Cluster Networking (CNI/CoreDNS) & Scheduling",
+      summary: "Once app deployments feel natural, master packet flow (`kube-proxy`/eBPF), CoreDNS resolution (`ndots:5`), Taints/Tolerations, and Pod Anti-Affinity.",
+      blocks: [
+        {
+          type: "h",
+          text: "1. End-to-End Packet Flow & CoreDNS Resolution",
+        },
+        {
+          type: "ol",
+          items: [
+            "**Pod-to-Pod CIDR & CNI (`Cilium` / `Calico`)**: Every Pod receives a cluster-unique IP from its Node's Pod CIDR. Unlike basic plugins (`flannel`), **Cilium (eBPF)** and **Calico** also enforce `NetworkPolicy` filtering and replace noisy `iptables` chains at scale.",
+            "**Service Virtual IP (`ClusterIP` -> `EndpointSlice`)**: `ClusterIP` is a virtual IP backed by no NIC. `kube-proxy` (or Cilium eBPF) watches `EndpointSlice` objects and DNATs traffic to a **Ready** backend Pod IP.",
+            "**CoreDNS & the `ndots:5` Gotcha**: Inside a Pod, `/etc/resolv.conf` defaults to `options ndots:5`. Searching `api.stripe.com` (only 2 dots) tries 4 cluster search domains (`api.stripe.com.prod.svc.cluster.local`, etc.) **before** resolving externally! Suffixing FQDN external domains with a trailing dot or lowering `ndots` cuts DNS latency drastically.",
+          ],
+        },
+        {
+          type: "h",
+          text: "2. Node Placement: Taints/Tolerations vs. Affinity & Anti-Affinity",
+        },
+        {
+          type: "table",
+          caption: "Kubernetes Scheduling & Placement Primitives",
+          headers: ["Mechanism", "Rule Direction", "Production Use Case"],
+          rows: [
+            ["**Taints & Tolerations**", "Node **repels** Pods unless Pod explicitly **tolerates** it", "Reserve GPU/high-memory nodes or control-plane nodes (`NoSchedule`, `NoExecute` evicts running Pods)"],
+            ["**`nodeAffinity`**", "Pod **attracts** itself to nodes with matching labels", "Pin workloads to specific AZs or ARM64/AMD64 node pools (`requiredDuring...` vs `preferredDuring...`)"],
+            ["**`podAntiAffinity`**", "Pod **avoids** nodes already running matching Pods", "Spread `sentinel-gw` replicas across distinct nodes/AZs (`topologyKey: kubernetes.io/hostname`) so one node crash doesn't kill all replicas"],
+          ],
+        },
+        {
+          type: "code",
+          lang: "yaml",
+          label: "YAML · Spread Replicas Across Nodes (PodAntiAffinity) + DNS Check",
+          caption: "Guarantee high availability across nodes during upgrades or failures.",
+          code: `affinity:
+  podAntiAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      - labelSelector:
+          matchLabels: { app: sentinel-gw }
+        topologyKey: kubernetes.io/hostname
+# Debug CoreDNS inside cluster from a throwaway debug pod:
+# kubectl run netdebug --rm -it --image=nicolaka/netshoot -- dig orders-api.prod.svc.cluster.local`,
         },
       ],
     },
@@ -485,6 +463,73 @@ spec:
           tone: "rule",
           title: "Go `controller-runtime` Reconciliation Loop (Level-Triggered)",
           text: "Kubernetes controllers are **level-triggered, not edge-triggered**: `Reconcile(ctx, req)` receives only `(namespace, name)`, fetches current state from informer cache, compares `Desired` (`Spec`) vs `Actual` (`Status`/child objects), makes idempotent updates, and returns `ctrl.Result{RequeueAfter: ...}` on transient errors.",
+        },
+      ],
+    },
+    {
+      id: "security-isolation",
+      title: "Security & Isolation Basics (Stage 3)",
+      summary: "Non-root containers, read-only root filesystems, RBAC least privilege, and NetworkPolicies to stop lateral movement.",
+      blocks: [
+        {
+          type: "p",
+          text: "Once Deployments and Cluster Internals feel comfortable, lock down Pods and lateral movement. If an attacker compromises a single HTTP endpoint in a Pod, default Kubernetes settings often let them write malware to `/tmp` or `/app`, read the auto-mounted Kubernetes API ServiceAccount token, and scan every other database or internal service in the cluster. Four lightweight controls close those doors:",
+        },
+        {
+          type: "ol",
+          items: [
+            "**Non-root execution (`runAsNonRoot: true`, `runAsUser: 10001`)**: Ensures the container cannot mutate system binaries or bind privileged host paths.",
+            "**Read-only root filesystem (`readOnlyRootFilesystem: true`)**: Blocks writing scripts/binaries at runtime. Mount a bounded `emptyDir` (`sizeLimit: 64Mi`) at `/tmp` if the app needs scratch space, and set `allowPrivilegeEscalation: false` + `capabilities: { drop: [\"ALL\"] }`.",
+            "**RBAC least privilege**: Set `automountServiceAccountToken: false` on normal web APIs that never talk to the Kubernetes API. When an app genuinely needs cluster access, bind a `Role` scoped to specific `resources` and `resourceNames`.",
+            "**`NetworkPolicy`**: By default, all Pods in Kubernetes can talk to all other Pods across namespaces. A `NetworkPolicy` restricts ingress (only from the gateway namespace) and egress (only to Postgres port 5432 and `kube-dns` UDP/TCP 53) to limit lateral movement.",
+          ],
+        },
+        {
+          type: "code",
+          lang: "yaml",
+          label: "YAML · Hardened SecurityContext & NetworkPolicy",
+          caption: "Pod-level isolation plus an ingress/egress `NetworkPolicy` (always allow DNS port 53 when restricting egress!).",
+          code: `# Inside Pod spec:
+automountServiceAccountToken: false
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  seccompProfile:
+    type: RuntimeDefault
+containers:
+  - name: api
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities: { drop: ["ALL"] }
+    volumeMounts:
+      - { name: tmp, mountPath: /tmp }
+volumes:
+  - name: tmp
+    emptyDir: { sizeLimit: 64Mi }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: orders-api-netpol
+  namespace: prod
+spec:
+  podSelector:
+    matchLabels: { app: orders-api }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: ingress-gw }
+      ports: [{ protocol: TCP, port: 8080 }]
+  egress:
+    - to:
+        - podSelector: { matchLabels: { app: postgres } }
+      ports: [{ protocol: TCP, port: 5432 }]
+    - to:
+        - namespaceSelector: {}
+          podSelector: { matchLabels: { k8s-app: kube-dns } }
+      ports: [{ protocol: UDP, port: 53 }]`,
         },
       ],
     },

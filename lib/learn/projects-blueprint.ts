@@ -91,12 +91,12 @@ export const projectsBlueprintLesson: LearnLesson = {
     },
     {
       id: "sentinel-weeks",
-      title: "sentinel-gw: Week 1–4 Build Milestones & TDD Gates",
-      summary: "Incremental weekly deliverables with mandatory `go test -race`, curl, `k6`, and `pprof` verification gates.",
+      title: "sentinel-gw: Build Milestones & TDD Gates (Weeks 1–6 Core -> Week 13 Hardening)",
+      summary: "Ship functional Go gateway + observability first (Weeks 1–6) so you can deploy it into Kubernetes in Weeks 7–12, then layer full mTLS & Distroless hardening in Week 13.",
       blocks: [
         {
           type: "h",
-          text: "Week 1 · Core Reverse Proxy, Load Shedding & Graceful Shutdown",
+          text: "Weeks 1–2 · Core Reverse Proxy, Load Shedding & Graceful Shutdown",
         },
         {
           type: "ul",
@@ -107,7 +107,7 @@ export const projectsBlueprintLesson: LearnLesson = {
         },
         {
           type: "h",
-          text: "Week 2 · Sharded Rate Limiter, Circuit Breaker & Stampede-Proof Cache",
+          text: "Weeks 3–4 · Sharded Rate Limiter, Circuit Breaker & Stampede-Proof Cache",
         },
         {
           type: "ul",
@@ -118,12 +118,23 @@ export const projectsBlueprintLesson: LearnLesson = {
         },
         {
           type: "h",
-          text: "Week 3 · mTLS Termination, Cert-Bound Identity & gRPC Forwarding",
+          text: "Weeks 5–6 · gRPC Forwarding, OTel/Prometheus, Containers, k6 & pprof Tuning",
         },
         {
           type: "ul",
           items: [
-            "**Build**: `make certs` generating local Root CA, server cert, and `tenant-a`/`tenant-b` client certs with SAN URIs (`spiffe://sentinel.local/tenant/a`); `internal/tlsutil` (`TLS 1.3`, `RequireAndVerifyClientCert`, `sync/atomic.Pointer` hot reload on `SIGHUP`); strip `X-Tenant-ID` and bind peer SAN into `context.Context`; add gRPC mTLS forwarding.",
+            "**Build**: HTTP/2 gRPC forwarding endpoint; Prometheus metrics on `127.0.0.1:9090/metrics` (`gw_requests_total`, `gw_request_duration_seconds`, `gw_inflight_requests`, `gw_rate_limited_total`, `gw_circuit_breaker_state`); OpenTelemetry traces wired to Compose (Prometheus + Grafana + Tempo); multi-stage Dockerfile.",
+            "**Portfolio Gate**: Run `k6` (steady, 10x spike, fault injection) while capturing `/debug/pprof/profile?seconds=30` and `/debug/pprof/heap`. Fix at least one real bottleneck (`sync.Pool` buffer reuse, cache-key alloc reduction, or lock sharding) and publish **before/after RPS, p95/p99, and heap allocs** in `README.md` (then deploy this gateway to `kind` across Weeks 7–12!).",
+          ],
+        },
+        {
+          type: "h",
+          text: "Week 13 · mTLS Termination, SIGHUP Rotation, Distroless Hardening & STRIDE",
+        },
+        {
+          type: "ul",
+          items: [
+            "**Build**: `make certs` generating local Root CA, server cert, and `tenant-a`/`tenant-b` client certs with SAN URIs (`spiffe://sentinel.local/tenant/a`); `internal/tlsutil` (`TLS 1.3`, `RequireAndVerifyClientCert`, `sync/atomic.Pointer` hot reload on `SIGHUP`); strip `X-Tenant-ID` and bind peer SAN into `context.Context`; upgrade container to `distroless/static:nonroot` with `--read-only --cap-drop=ALL --security-opt=no-new-privileges` and add the 1-page **STRIDE Threat Model** to `README.md`.",
             "**TDD Gate**: Requests without a client cert fail at TLS handshake; exhausting `tenant-a` returns `429` while `tenant-b` keeps getting `200`; rotate cert via `make certs` + `kill -HUP` and confirm new connections see the new serial with zero dropped traffic.",
           ],
         },
@@ -153,17 +164,6 @@ func ExtractTenant(next http.Handler) http.Handler {
         next.ServeHTTP(w, r.WithContext(ctx))
     })
 }`,
-        },
-        {
-          type: "h",
-          text: "Week 4 · Observability, Distroless Hardening, k6 & pprof Tuning",
-        },
-        {
-          type: "ul",
-          items: [
-            "**Build**: Prometheus metrics on `127.0.0.1:9090/metrics` (`gw_requests_total`, `gw_request_duration_seconds`, `gw_inflight_requests`, `gw_rate_limited_total`, `gw_circuit_breaker_state`); OpenTelemetry traces wired to Compose (Prometheus + Grafana + Tempo); Distroless `--read-only --cap-drop=ALL` container.",
-            "**Portfolio Gate**: Run `k6` (steady, 10x spike, fault injection) while capturing `/debug/pprof/profile?seconds=30` and `/debug/pprof/heap`. Fix at least one real bottleneck (`sync.Pool` buffer reuse, cache-key alloc reduction, or lock sharding) and publish **before/after RPS, p95/p99, heap allocs, and 1-page Threat Model** in `README.md`.",
-          ],
         },
       ],
     },

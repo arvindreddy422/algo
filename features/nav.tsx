@@ -251,6 +251,12 @@ export const navGroups: NavGroup[] = [
         isActive: (pathname) => pathname.startsWith("/interview/kubernetes"),
       },
       {
+        name: "CloudSec Interview Bank",
+        href: "/interview/cloud-security",
+        icon: MessagesSquare,
+        isActive: (pathname) => pathname.startsWith("/interview/cloud-security"),
+      },
+      {
         name: "Docker Interview Bank",
         href: "/interview/docker",
         icon: MessagesSquare,
