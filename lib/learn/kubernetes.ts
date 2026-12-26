@@ -22,7 +22,11 @@ export const kubernetesLesson: LearnLesson = {
   },
   prev: { href: "/github-actions", label: "Prev: GitHub Actions Deep Dive" },
   next: { href: "/docker", label: "Next: Docker & Containers" },
-  relatedLinks: [{ href: "/interview/kubernetes", label: "Kubernetes Interview Bank (60 Q&A)" }],
+  relatedLinks: [
+    { href: "/interview/kubernetes", label: "Kubernetes Interview Bank (60 Q&A)" },
+    { href: "/cloud-security", label: "Cloud Security, IAM & Terraform" },
+    { href: "/projects-blueprint", label: "Project 2: K8s Security Controller" },
+  ],
   sections: [
     {
       id: "deployments",
@@ -402,6 +406,85 @@ kubectl get endpoints orders-api`,
             "Deploy your app with `maxUnavailable: 0`, `startupProbe`, `readinessProbe` (`/readyz` checking DB), `livenessProbe` (`/healthz` local only), and an `HPA`.",
             "Intentionally break the database connection string during a rollout or on a Pod, then watch `kubectl get pods,endpoints -w`: confirm the broken Pod fails readiness, receives **zero** traffic (removed from `Endpoints`), healthy Pods stay up without restarting, and traffic drains cleanly.",
           ],
+        },
+      ],
+    },
+    {
+      id: "control-plane-controllers",
+      title: "Control Plane, StatefulSets, PDBs & Controllers",
+      summary: "What happens step-by-step after `kubectl apply`, StatefulSets vs DaemonSets, QoS eviction, PodDisruptionBudgets, and `controller-runtime` reconciliation.",
+      blocks: [
+        {
+          type: "h",
+          text: "1. Control Plane vs. Worker Nodes & `kubectl apply` Lifecycle",
+        },
+        {
+          type: "table",
+          caption: "Kubernetes Cluster Components (Who Does What)",
+          headers: ["Component", "Plane", "Exact Responsibility"],
+          rows: [
+            ["**`kube-apiserver`**", "Control Plane", "Single front door: AuthN, AuthZ (RBAC), Mutating/Validating Admission Webhooks, writes validated objects to `etcd`"],
+            ["**`etcd`**", "Control Plane", "Raft-consistent distributed key-value store holding all desired & current cluster state"],
+            ["**`kube-scheduler`**", "Control Plane", "Watches Pods with empty `spec.nodeName`, filters/scores nodes (`requests`, taints, affinity), binds Pod -> Node"],
+            ["**`kube-controller-manager`**", "Control Plane", "Runs core reconciliation loops (`Deployment -> ReplicaSet -> Pod`, Endpoints, Node health)"],
+            ["**`kubelet`**", "Worker Node", "Watches Pods bound to its node, calls CRI (`containerd`) to pull images & start containers, runs probes, reports status"],
+            ["**`kube-proxy`**", "Worker Node", "Watches `Service`/`EndpointSlice` and programs node `iptables`/IPVS rules for `ClusterIP` routing"],
+          ],
+        },
+        {
+          type: "ol",
+          items: [
+            "**`kubectl apply` -> `kube-apiserver`**: Authenticates user, runs RBAC, Mutating Webhooks (e.g. inject defaults), Validating Webhooks (OPA/Kyverno/custom Go webhook), then persists `Deployment` in **`etcd`**.",
+            "**Controller reconciliation**: `Deployment` controller sees desired vs actual -> creates `ReplicaSet` -> `ReplicaSet` controller creates `Pod` objects (`nodeName: \"\"`).",
+            "**Scheduling**: `kube-scheduler` binds each unscheduled `Pod` to a fitting node (`spec.nodeName = \"worker-2\"`).",
+            "**Node execution**: `kubelet` on `worker-2` pulls image via **`containerd`**, mounts Secrets/ConfigMaps, starts container, executes `startup`/`readiness` probes.",
+            "**Traffic shift**: Once `readinessProbe` passes, `EndpointSlice` controller adds Pod IP, and `kube-proxy` + Gateway API begin routing live requests.",
+          ],
+        },
+        {
+          type: "h",
+          text: "2. Deployments vs. StatefulSets vs. DaemonSets + QoS & PDBs",
+        },
+        {
+          type: "table",
+          caption: "Workload Controllers & Reliability Guardrails",
+          headers: ["Object", "When to Use", "Key Mechanics"],
+          rows: [
+            ["**`Deployment`**", "Stateless APIs & workers", "Interchangeable Pods, random suffixes, rolling updates via ReplicaSets"],
+            ["**`StatefulSet`**", "Postgres, Kafka, etcd, Redis clusters", "Stable ordinal names (`db-0`, `db-1`), Headless Service DNS, per-Pod `volumeClaimTemplates`"],
+            ["**`DaemonSet`**", "Log shippers (FluentBit), CNI (Cilium), metrics node-exporter", "Runs exactly 1 Pod per worker node automatically"],
+            ["**`PodDisruptionBudget` (`PDB`)**", "Zero-downtime node drains & cluster upgrades", "Sets `minAvailable` or `maxUnavailable` during voluntary `kubectl drain` (never set `minAvailable: 100%`!)"],
+            ["**QoS Eviction Order**", "Node memory pressure", "`BestEffort` evicted 1st -> `Burstable` 2nd -> `Guaranteed` (`requests == limits`) evicted last"],
+          ],
+        },
+        {
+          type: "code",
+          lang: "yaml",
+          label: "YAML · PodDisruptionBudget + Multi-Node kind Cluster Lab",
+          caption: "Protect availability during zero-downtime cluster node upgrades and practice breaking/draining a multi-node `kind` cluster.",
+          code: `apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: orders-api-pdb
+spec:
+  minAvailable: 2        # With replicas: 3, allows 1 Pod eviction at a time during drain
+  selector:
+    matchLabels:
+      app: orders-api
+---
+# kind-3node.yaml — Multi-node local break-fix cluster:
+# kind: Cluster
+# apiVersion: kind.x-k8s.io/v1alpha4
+# nodes:
+#   - role: control-plane
+#   - role: worker
+#   - role: worker`,
+        },
+        {
+          type: "callout",
+          tone: "rule",
+          title: "Go `controller-runtime` Reconciliation Loop (Level-Triggered)",
+          text: "Kubernetes controllers are **level-triggered, not edge-triggered**: `Reconcile(ctx, req)` receives only `(namespace, name)`, fetches current state from informer cache, compares `Desired` (`Spec`) vs `Actual` (`Status`/child objects), makes idempotent updates, and returns `ctrl.Result{RequeueAfter: ...}` on transient errors.",
         },
       ],
     },

@@ -32,6 +32,8 @@ import {
   Container,
   Presentation,
   ListOrdered,
+  ShieldCheck,
+  Rocket,
 } from "lucide-react";
 import { PARTS as dbDesignParts } from "@/lib/db-design/outline";
 
@@ -158,6 +160,18 @@ export const navGroups: NavGroup[] = [
         isActive: (pathname) => pathname === "/golang" || pathname.startsWith("/golang/"),
       },
       {
+        name: "Go Concurrency Labs",
+        href: "/go-concurrency-labs",
+        icon: Workflow,
+        isActive: (pathname) => pathname.startsWith("/go-concurrency-labs"),
+      },
+      {
+        name: "Go Machine Coding",
+        href: "/go-machine-coding",
+        icon: ListOrdered,
+        isActive: (pathname) => pathname.startsWith("/go-machine-coding"),
+      },
+      {
         name: "Go Interview Bank",
         href: "/interview/golang",
         icon: Code2,
@@ -174,6 +188,24 @@ export const navGroups: NavGroup[] = [
   {
     label: "Infra & Daily Craft",
     items: [
+      {
+        name: "Go + K8s Roadmap (Start)",
+        href: "/go-k8s-roadmap",
+        icon: Compass,
+        isActive: (pathname) => pathname.startsWith("/go-k8s-roadmap"),
+      },
+      {
+        name: "Flagship Projects (Go+K8s)",
+        href: "/projects-blueprint",
+        icon: Rocket,
+        isActive: (pathname) => pathname.startsWith("/projects-blueprint"),
+      },
+      {
+        name: "Cloud Security & IAM",
+        href: "/cloud-security",
+        icon: ShieldCheck,
+        isActive: (pathname) => pathname.startsWith("/cloud-security"),
+      },
       {
         name: "Infra & Production",
         href: "/infra",

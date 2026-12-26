@@ -17,6 +17,8 @@ export function LayoutShell({
   const isWide =
     pathname.startsWith("/golang") ||
     pathname.startsWith("/go-guide") ||
+    pathname.startsWith("/go-concurrency-labs") ||
+    pathname.startsWith("/go-machine-coding") ||
     pathname.startsWith("/sql-guide") ||
     pathname.startsWith("/postgresql-ops") ||
     pathname.startsWith("/lld-guide") ||
@@ -29,6 +31,9 @@ export function LayoutShell({
     pathname.startsWith("/github-actions") ||
     pathname.startsWith("/kubernetes") ||
     pathname.startsWith("/docker") ||
+    pathname.startsWith("/cloud-security") ||
+    pathname.startsWith("/projects-blueprint") ||
+    pathname.startsWith("/go-k8s-roadmap") ||
     pathname.startsWith("/workshops") ||
     pathname.startsWith("/interview") ||
     pathname.startsWith("/internals") ||
