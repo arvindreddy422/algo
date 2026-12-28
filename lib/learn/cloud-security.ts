@@ -18,7 +18,7 @@ export const cloudSecurityLesson: LearnLesson = {
   next: { href: "/projects-blueprint", label: "Next: Flagship Go + K8s Projects" },
   relatedLinks: [
     { href: "/interview/cloud-security", label: "Cloud Security Interview Bank (52 Q&A)" },
-    { href: "/go-k8s-roadmap", label: "Go + K8s 6-Month Roadmap" },
+    { href: "/go-k8s-roadmap", label: "Go + K8s 3-Month Intensive Roadmap" },
     { href: "/github-actions", label: "GitHub Actions & OIDC" },
   ],
   sections: [

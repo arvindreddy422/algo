@@ -4,7 +4,7 @@ import { goK8sRoadmapLesson } from "@/lib/learn/go-k8s-roadmap";
 import { highlightLearnSections } from "@/lib/learn/highlight";
 
 export const metadata: Metadata = {
-  title: "Go + Kubernetes 6-Month Master Plan | DSA Coach",
+  title: "Go + Kubernetes 3-Month Intensive Roadmap | DSA Coach",
   description: goK8sRoadmapLesson.subtitle,
 };
 

@@ -13,7 +13,7 @@ export const goConcurrencyLabsLesson: LearnLesson = {
     "Internalize **WaitGroup**, **Mutex/RWMutex**, **channels & close ownership**, **`select` nil-channel disabling**, and **`context` propagation**.",
     "Practice **graceful `SIGTERM` shutdown**, **`errgroup.SetLimit`**, **`singleflight` coalescing**, and **`atomic.Pointer`** lock-free swaps.",
   ],
-  prev: { href: "/go-k8s-roadmap", label: "Prev: 24-Week Master Roadmap" },
+  prev: { href: "/go-k8s-roadmap", label: "Prev: 3-Month Intensive Roadmap" },
   next: { href: "/go-machine-coding", label: "Next: Go Machine Coding Ladder" },
   relatedLinks: [
     { href: "/go-machine-coding", label: "Go Machine Coding (10 Drills)" },

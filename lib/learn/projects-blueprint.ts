@@ -14,7 +14,7 @@ export const projectsBlueprintLesson: LearnLesson = {
     "Ship both together via **Terraform + GitHub Actions OIDC + Trivy + OPA/Kyverno** with a 1-page Threat Model and benchmark numbers.",
   ],
   prev: { href: "/cloud-security", label: "Prev: Cloud Security, IAM & Terraform" },
-  next: { href: "/go-k8s-roadmap", label: "Next: 6-Month Go + K8s Master Plan" },
+  next: { href: "/go-k8s-roadmap", label: "Next: 3-Month Go + K8s Intensive Plan" },
   relatedLinks: [
     { href: "/go-k8s-roadmap", label: "Where to Start Today (Ordered Plan)" },
     { href: "/golang", label: "Go Study Path" },
