@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
-import { LearnLessonView } from "@/components/learn/LearnLessonView";
-import { goK8sRoadmapLesson } from "@/lib/learn/go-k8s-roadmap";
-import { highlightLearnSections } from "@/lib/learn/highlight";
+import { GoK8sRoadmapView } from "@/components/roadmap/GoK8sRoadmapView";
 
 export const metadata: Metadata = {
-  title: "Go + Kubernetes 3-Month Intensive Roadmap | DSA Coach",
-  description: goK8sRoadmapLesson.subtitle,
+  title: "3-Month Go + Kubernetes Intensive Roadmap | DSA Coach",
+  description:
+    "12-week (22–26 hrs/wk) Go, Python DSA, PostgreSQL internals, CKAD-scope Kubernetes, Core HLD, and direct outreach sprint for 2 YOE backend engineers.",
 };
 
-export default async function GoK8sRoadmapPage() {
-  const htmlByKey = await highlightLearnSections(goK8sRoadmapLesson.sections);
-  return <LearnLessonView lesson={goK8sRoadmapLesson} htmlByKey={htmlByKey} />;
+export default function GoK8sRoadmapPage() {
+  return <GoK8sRoadmapView />;
 }
