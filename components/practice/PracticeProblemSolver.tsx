@@ -65,6 +65,8 @@ export function PracticeProblemSolver({
   const [revealedHints, setRevealedHints] = useState(0);
   const [showUseAvoidGuide, setShowUseAvoidGuide] = useState(false);
   const [showFollowUps, setShowFollowUps] = useState(false);
+  const [showTheoryUnlocked, setShowTheoryUnlocked] = useState(false);
+  const [checkedBuildSteps, setCheckedBuildSteps] = useState<Record<number, boolean>>({});
   const [showConfidence, setShowConfidence] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const [busyAction, setBusyAction] = useState(false);
@@ -254,6 +256,11 @@ export function PracticeProblemSolver({
               <span className="rounded-md bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
                 {problem.tier}
               </span>
+              {problem.domain && (
+                <span className="rounded-md bg-sky-100 px-2.5 py-0.5 text-xs font-semibold text-sky-800 dark:bg-sky-950/70 dark:text-sky-300">
+                  {problem.domain}
+                </span>
+              )}
               <DifficultyBadge difficulty={problem.difficulty} />
               {progress.status === "solved" && progress.confidence != null && (
                 <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800">
@@ -405,6 +412,32 @@ export function PracticeProblemSolver({
                 </ul>
               )}
             </div>
+
+            {problem.theoryUnlocked && problem.theoryUnlocked.length > 0 && (
+              <div className="border-t border-zinc-200 pt-3 dark:border-zinc-800">
+                <button
+                  type="button"
+                  onClick={() => setShowTheoryUnlocked((v) => !v)}
+                  className="flex w-full items-center justify-between text-left text-xs font-semibold uppercase tracking-wider text-sky-700 dark:text-sky-400"
+                >
+                  <span>Theory Unlocked by This Code ({problem.theoryUnlocked.length})</span>
+                  {showTheoryUnlocked ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                </button>
+                {showTheoryUnlocked && (
+                  <div className="mt-2.5 space-y-2">
+                    {problem.theoryUnlocked.map((t, idx) => (
+                      <div
+                        key={idx}
+                        className="rounded-xl border border-sky-200/70 bg-sky-50/40 p-3 text-[13px] leading-5 dark:border-sky-900/50 dark:bg-sky-950/20"
+                      >
+                        <p className="font-semibold text-zinc-900 dark:text-zinc-100">{t.question}</p>
+                        <p className="mt-1 text-zinc-700 dark:text-zinc-300">{t.answer}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </section>
 
           {/* 4. Multi-Level Progressive Hints */}
@@ -547,6 +580,38 @@ export function PracticeProblemSolver({
                 )}
               </button>
             </div>
+
+            {/* Start-to-End Build Checklist */}
+            {problem.buildChecklist && problem.buildChecklist.length > 0 && (
+              <div className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-3 dark:border-zinc-800 dark:bg-zinc-950/50">
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                  Start-to-End Execution Checklist
+                </p>
+                <div className="grid gap-1.5 sm:grid-cols-2">
+                  {problem.buildChecklist.map((step, i) => {
+                    const checked = !!checkedBuildSteps[i];
+                    return (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() =>
+                          setCheckedBuildSteps((prev) => ({ ...prev, [i]: !prev[i] }))
+                        }
+                        className={cn(
+                          "flex items-start gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs transition",
+                          checked
+                            ? "border-emerald-300 bg-emerald-50/70 text-emerald-900 line-through opacity-80 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200"
+                            : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300"
+                        )}
+                      >
+                        <Check className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", checked ? "text-emerald-600" : "text-zinc-300 dark:text-zinc-600")} />
+                        <span>{step}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {/* Box 1: Observations */}
             <div className="space-y-1.5">

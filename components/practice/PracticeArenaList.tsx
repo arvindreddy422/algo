@@ -69,6 +69,8 @@ export function PracticeArenaList({
   eyebrow,
   baseHref,
   referenceLinks,
+  domainOptions,
+  prerequisitesBanner,
   problems,
   progressMap,
 }: {
@@ -78,11 +80,20 @@ export function PracticeArenaList({
   eyebrow: string;
   baseHref: string;
   referenceLinks: { label: string; href: string }[];
+  domainOptions?: string[];
+  prerequisitesBanner?: {
+    href: string;
+    badge: string;
+    title: string;
+    description: string;
+    cta: string;
+  };
   problems: PracticeProblem[];
   progressMap: Record<string, PracticeProgressRecord>;
 }) {
   const [tab, setTab] = useState<FilterTab>("all");
   const [tierFilter, setTierFilter] = useState<"All" | PracticeTier>("All");
+  const [domainFilter, setDomainFilter] = useState<string>("All");
   const [ratingFilter, setRatingFilter] = useState<0 | ConfidenceLevel>(0);
   const [query, setQuery] = useState("");
 
@@ -175,6 +186,7 @@ export function PracticeArenaList({
       }
 
       if (tierFilter !== "All" && problem.tier !== tierFilter) return false;
+      if (domainFilter !== "All" && problem.domain !== domainFilter) return false;
       if (ratingFilter !== 0 && progress.confidence !== ratingFilter) return false;
 
       if (q) {
@@ -182,6 +194,7 @@ export function PracticeArenaList({
           problem.title,
           problem.summary,
           problem.tier,
+          problem.domain ?? "",
           ...problem.topics,
         ]
           .join(" ")
@@ -191,7 +204,7 @@ export function PracticeArenaList({
 
       return true;
     });
-  }, [merged, tab, tierFilter, ratingFilter, query]);
+  }, [merged, tab, tierFilter, domainFilter, ratingFilter, query]);
 
   const filterTabs: { id: FilterTab; label: string; count: number }[] = [
     { id: "all", label: "All Problems", count: stats.total },
@@ -292,6 +305,29 @@ export function PracticeArenaList({
         </div>
       </header>
 
+      {prerequisitesBanner && (
+        <Link
+          href={prerequisitesBanner.href}
+          className="group flex flex-col justify-between gap-3 rounded-2xl border border-sky-200 bg-sky-50/70 p-4 transition hover:border-sky-400 dark:border-sky-900/60 dark:bg-sky-950/25 dark:hover:border-sky-600 sm:flex-row sm:items-center"
+        >
+          <div className="space-y-1">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-sky-800 dark:bg-sky-900/60 dark:text-sky-300">
+              {prerequisitesBanner.badge}
+            </span>
+            <h2 className="text-sm font-semibold text-zinc-950 dark:text-white">
+              {prerequisitesBanner.title}
+            </h2>
+            <p className="text-xs leading-5 text-zinc-600 dark:text-zinc-300">
+              {prerequisitesBanner.description}
+            </p>
+          </div>
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-sky-600 px-3.5 py-2 text-xs font-semibold text-white transition group-hover:bg-sky-700">
+            <span>{prerequisitesBanner.cta}</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </span>
+        </Link>
+      )}
+
       {/* Filters */}
       <section className="space-y-3 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/50">
         <div className="flex flex-wrap items-center gap-1.5 border-b border-zinc-200 pb-3 dark:border-zinc-800">
@@ -332,6 +368,25 @@ export function PracticeArenaList({
               </button>
             ))}
           </div>
+
+          {domainOptions && domainOptions.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {["All", ...domainOptions].map((dom) => (
+                <button
+                  key={dom}
+                  type="button"
+                  onClick={() => setDomainFilter(dom)}
+                  className={`rounded-md border px-2.5 py-1 text-xs font-medium transition ${
+                    domainFilter === dom
+                      ? "border-sky-500 bg-sky-50 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300"
+                      : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
+                  }`}
+                >
+                  {dom === "All" ? "All Domains" : dom}
+                </button>
+              ))}
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center gap-2">
             <select
@@ -390,6 +445,11 @@ export function PracticeArenaList({
                     <span className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${tierStyles[problem.tier]}`}>
                       {problem.tier}
                     </span>
+                    {problem.domain && (
+                      <span className="rounded-md bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:bg-sky-950/60 dark:text-sky-300">
+                        {problem.domain}
+                      </span>
+                    )}
                     <DifficultyBadge difficulty={problem.difficulty} />
                     <span className="inline-flex items-center gap-1 rounded-md bg-zinc-100 px-2 py-0.5 font-mono text-[11px] text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
                       <Clock className="h-3 w-3" />

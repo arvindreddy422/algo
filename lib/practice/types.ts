@@ -35,6 +35,7 @@ export type PracticeProblem = {
   track: PracticeTrack;
   title: string;
   tier: PracticeTier;
+  domain?: string;
   difficulty: Difficulty;
   timeboxMinutes: number;
   topics: string[];
@@ -45,6 +46,8 @@ export type PracticeProblem = {
   nonFunctionalRequirements: string[];
   outOfScope: string[];
   followUps: string[];
+  theoryUnlocked?: InterviewDialogueTurn[];
+  buildChecklist?: string[];
   hints: PracticeHint[];
   useChecklist: string[];
   avoidChecklist: string[];

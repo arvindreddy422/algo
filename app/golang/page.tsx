@@ -28,55 +28,40 @@ export default function GoPathPage() {
 
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
-            High-impact Go for Backend &amp; SDE Interviews
+            Concise Go Reference &amp; Interview Study Path
           </h1>
           <p className="mt-1.5 max-w-[68ch] text-[15px] leading-6 text-zinc-600 dark:text-zinc-300">
-            Organized by interview and production impact—not textbook order. Focus on the{" "}
-            <strong className="font-semibold text-zinc-950 dark:text-white">High Impact</strong> levels first, use the
-            cheat sheet for daily syntax, and drill the Go interview bank out loud.
+            Crisp language, concurrency, HTTP/SQL, and runtime notes ranked by interview impact. Build muscle memory in{" "}
+            <strong className="font-semibold text-zinc-950 dark:text-white">Go Coding Arena</strong> and use these
+            levels as your fast reference.
           </p>
         </div>
 
         <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-4 dark:border-sky-900/70 dark:bg-sky-950/30">
           <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-sky-800 dark:text-sky-300">
             <Target className="h-3.5 w-3.5" aria-hidden />
-            80/20 Fast-Track (Especially coming from Python / FastAPI)
+            80/20 Fast-Track
           </p>
           <p className="mt-1.5 text-[13.5px] leading-6 text-zinc-700 dark:text-zinc-200">
-            Skim Level 1 &amp; 4, master <strong>Level 2 (Slices/Maps)</strong> and{" "}
-            <strong>Level 3 (Interfaces/Errors)</strong>, then spend 70% of your time on{" "}
-            <strong>Phase 2 (Levels 5, 7, 9: Concurrency, HTTP, SQL)</strong> +{" "}
-            <strong>Level 8 (Live-coding pieces)</strong>. Build 1 real Go + Postgres service with{" "}
-            <code className="rounded bg-white/80 px-1 py-0.5 font-mono text-xs dark:bg-zinc-900">go test -race</code>.
+            Run <strong>Tier 0 Warmups</strong> first, skim Levels 1–4, spend 70% of your energy on{" "}
+            <strong>Levels 5, 6, 7, 9</strong> + <strong>Go Coding Arena (30 drills)</strong>, and verify everything
+            with <code className="rounded bg-white/80 px-1 py-0.5 font-mono text-xs dark:bg-zinc-900">go test -race</code>.
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
           <Link
-            href={`/golang/${goLevels[0].slug}`}
+            href="/go-practice/prerequisites"
             className="inline-flex items-center gap-2 rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-sky-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/60"
           >
-            Start Level 1
+            Tier 0 Warmups
             <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
           <Link
-            href="/go-guide"
+            href="/go-practice"
             className="inline-flex items-center gap-2 rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
           >
-            <ScrollText className="h-4 w-4 text-sky-600 dark:text-sky-400" aria-hidden />
-            Go Study Guide
-          </Link>
-          <Link
-            href="/go-concurrency-labs"
-            className="inline-flex items-center gap-2 rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
-          >
-            Concurrency Simulations (10)
-          </Link>
-          <Link
-            href="/go-machine-coding"
-            className="inline-flex items-center gap-2 rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
-          >
-            Go Machine Coding (10)
+            Go Coding Arena (30)
           </Link>
           <Link
             href="/interview/golang"
@@ -84,6 +69,13 @@ export default function GoPathPage() {
           >
             <Code2 className="h-4 w-4 text-violet-600 dark:text-violet-400" aria-hidden />
             Go Interview Bank
+          </Link>
+          <Link
+            href="/cheatsheets/go"
+            className="inline-flex items-center gap-2 rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+          >
+            <ScrollText className="h-4 w-4 text-sky-600 dark:text-sky-400" aria-hidden />
+            Go Cheat Sheet
           </Link>
         </div>
       </header>

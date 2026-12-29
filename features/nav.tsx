@@ -161,29 +161,17 @@ export const navGroups: NavGroup[] = [
     label: "Golang",
     items: [
       {
-        name: "Go Study Path",
-        href: "/golang",
-        icon: Code,
-        isActive: (pathname) => pathname === "/golang" || pathname.startsWith("/golang/"),
-      },
-      {
-        name: "Go Concurrency Labs",
-        href: "/go-concurrency-labs",
-        icon: Workflow,
-        isActive: (pathname) => pathname.startsWith("/go-concurrency-labs"),
-      },
-      {
-        name: "Go Machine Coding",
-        href: "/go-machine-coding",
-        icon: ListOrdered,
-        isActive: (pathname) => pathname.startsWith("/go-machine-coding"),
-      },
-      {
         name: "Go Coding Arena",
         href: "/go-practice",
         icon: Target,
         adminOnly: true,
         isActive: (pathname) => pathname.startsWith("/go-practice"),
+      },
+      {
+        name: "Go Study Path",
+        href: "/golang",
+        icon: Code,
+        isActive: (pathname) => pathname === "/golang" || pathname.startsWith("/golang/"),
       },
       {
         name: "Go Interview Bank",
@@ -192,10 +180,10 @@ export const navGroups: NavGroup[] = [
         isActive: (pathname) => pathname.startsWith("/interview/golang"),
       },
       {
-        name: "Go Study Guide",
-        href: "/go-guide",
+        name: "Go Cheat Sheet",
+        href: "/cheatsheets/go",
         icon: ScrollText,
-        isActive: (pathname) => pathname.startsWith("/go-guide"),
+        isActive: (pathname) => pathname.startsWith("/cheatsheets/go"),
       },
     ],
   },

@@ -580,6 +580,41 @@ func (g *Group[K, V]) Do(key K, fn func() (V, error)) (V, error) {
         },
       ],
     },
+    {
+      id: "cloud-native",
+      title: "7. gRPC, Streaming & Kubernetes (2027–28)",
+      subtitle: "Cloud-Native · AI Infra · Operators",
+      focus: "gRPC backpressure, Kafka/NATS consumer groups, K8s Reconcile loops, OTel & Prometheus.",
+      topics: [
+        {
+          id: "cloud-grpc-streaming",
+          title: "gRPC, Streaming & Observability",
+          questions: [
+            {
+              q: "How does `grpc-go` enforce backpressure on bidirectional streams, and why shouldn't two goroutines call `stream.Send`?",
+              hint: "HTTP/2 WINDOW_UPDATE flow control + single-sender/single-receiver rule.",
+              a: "`grpc-go` runs over HTTP/2, which throttles senders via stream/connection `WINDOW_UPDATE` frames—unless you buffer incoming `Recv()` frames into an unbounded Go channel. Furthermore, `ServerStream.SendMsg` and `RecvMsg` are **not** concurrency-safe: dedicate one goroutine to `Recv`, one to `Send` over bounded channels, and use `stream.Context().Done()` for exit.",
+            },
+            {
+              q: "Why must you NEVER put raw URLs or `user_id` into Prometheus labels, and how do you correlate async worker traces?",
+              hint: "Cardinality explosion -> OOM; detach span context instead of passing r.Context() to background jobs.",
+              a: "Unbounded label values allocate a new time series per unique ID and crash Prometheus (`OOM`). Always use the route template (`r.Pattern`, e.g. `/users/{id}`). For async jobs enqueued by HTTP handlers, extract the `SpanContext`/trace ID and attach it to a non-cancelling context (`context.WithoutCancel(ctx)`) so the worker finishes after the HTTP response returns.",
+            },
+          ],
+        },
+        {
+          id: "cloud-k8s-operators",
+          title: "Kubernetes Operators & Control Loops",
+          questions: [
+            {
+              q: "Why must `controller-runtime` `Reconcile(ctx, req)` be idempotent, and how do Informer caches and `resourceVersion` conflicts work?",
+              hint: "Level-triggered events, optimistic concurrency (409 Conflict), and never spawn untracked goroutines inside Reconcile.",
+              a: "`Reconcile` only tells you *which* object changed, not what changed—restarts or resyncs redeliver keys, so logic must converge `actual -> desired` idempotently. Reads hit the local Informer cache (stale immediately after `Create`), writes use optimistic locking via `metadata.resourceVersion` (`409 Conflict` requeues), and you must **never** spawn raw `go watch()` inside `Reconcile` (use `manager.Runnable` instead).",
+            },
+          ],
+        },
+      ],
+    },
   ],
 };
 
