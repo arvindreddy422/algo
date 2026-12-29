@@ -29,6 +29,14 @@ export type InterviewDialogueTurn = {
   answer: string;
 };
 
+export type PracticeCodeBundle = {
+  dirName: string;
+  testCmd: string;
+  solutionCode: string;
+  testCode: string;
+  prodReference?: string;
+};
+
 export type PracticeProblem = {
   number: number;
   slug: string;
@@ -40,6 +48,7 @@ export type PracticeProblem = {
   timeboxMinutes: number;
   topics: string[];
   summary: string;
+  verbalPitch?: string;
   openingPrompt: string;
   generalConversation: InterviewDialogueTurn[];
   functionalRequirements: string[];

@@ -149,4 +149,35 @@ for a != nil || b != nil {
     theoryA:
       "Returning `&x`, boxing into `any`/interface, closure capture past return, or unknown slice growth causes heap escape. `GOGC` scales heap growth ratio (default 100%); `GOMEMLIMIT` (~80–90% of pod limit) triggers GC aggressively to avoid OOMKill.",
   },
+  {
+    id: "production-ecosystem-check",
+    number: 6,
+    title: "Production Stack: `pgxpool`, Redis Lua, Protobuf/`buf`, PromQL & eBPF",
+    timebox: "15m",
+    coreRule:
+      "1) Tune `pgxpool` (`MaxConns`, `MaxConnLifetime`, `HealthCheckPeriod`), never open connections per request. 2) Use Redis Lua scripts when check+decrement must be atomic. 3) Evolve `.proto` with `reserved` fields & `buf breaking`. 4) Query p99 via Prometheus `histogram_quantile(0.99, sum(rate(http_dur_bucket[5m])) by (le))`.",
+    trap:
+      "Using `GET` then `DECR` in Redis without Lua races under concurrency. Reusing removed protobuf tag numbers corrupts wire decoding. Putting raw `/users/123` paths in Prometheus labels OOMs Prometheus.",
+    drillPrompt:
+      "Review the production contract patterns below and run `go test -race ./warmups/w01_slices_maps ./warmups/w02_interfaces_errors ./warmups/w03_io_streaming ./warmups/w04_concurrency_ctx ./warmups/w05_bench_escape` inside `go-drills/`.",
+    code: `// 1) Atomic Redis token bucket (Lua runs single-threaded on Redis)
+const luaScript = \`
+local key = KEYS[1]
+local cap, rate, now, cost = tonumber(ARGV[1]), tonumber(ARGV[2]), tonumber(ARGV[3]), tonumber(ARGV[4])
+local data = redis.call("HMGET", key, "tokens", "ts")
+local tokens = tonumber(data[1]) or cap
+local ts = tonumber(data[2]) or now
+tokens = math.min(cap, tokens + math.max(0, now - ts) * rate)
+if tokens < cost then return {0, tokens} end
+redis.call("HMSET", key, "tokens", tokens - cost, "ts", now)
+redis.call("PEXPIRE", key, math.ceil((cap / rate) * 1000))
+return {1, tokens - cost}
+\`
+
+// 2) eBPF (cilium/ebpf) mental model: Go userspace loads bytecode -> attaches kprobe/tracepoint/XDP -> reads ringbuf events.`,
+    verifyCmd: "cd go-drills && go test -race -v ./warmups/...",
+    theoryQ: "How do `cilium/ebpf` and Go work together in modern observability/networking?",
+    theoryA:
+      "C/Rust compiles tiny verified eBPF programs into kernel hooks (kprobes, tracepoints, XDP/tc sockets); a Go control-plane binary (`cilium/ebpf`) loads them, reads lock-free kernel ring buffers, and exports OpenTelemetry/Prometheus metrics without kernel modules.",
+  },
 ];

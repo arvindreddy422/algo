@@ -5,6 +5,7 @@ import { goProblemsPart3 } from "./go-part3";
 
 type GoEnrichment = {
   domain: string;
+  verbalPitch?: string;
   theoryUnlocked: InterviewDialogueTurn[];
   buildChecklist?: string[];
 };
@@ -197,6 +198,10 @@ export const GO_PRACTICE_PROBLEMS: PracticeProblem[] = RAW_GO_PROBLEMS.map((p) =
   return {
     ...p,
     domain: p.domain ?? extra?.domain ?? "Concurrency",
+    verbalPitch:
+      p.verbalPitch ??
+      extra?.verbalPitch ??
+      `I will bound concurrency, assign one clear close/lock owner, wire ctx.Done() into every blocking select/I/O call, and verify zero leaks under go test -race.`,
     theoryUnlocked: p.theoryUnlocked ?? extra?.theoryUnlocked,
     buildChecklist: p.buildChecklist ?? DEFAULT_GO_BUILD_CHECKLIST,
   };

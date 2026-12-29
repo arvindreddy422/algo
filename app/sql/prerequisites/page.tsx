@@ -71,16 +71,22 @@ export default function PrerequisitesPage() {
         </p>
         <div className="flex flex-wrap gap-2">
           <Link
-            href="/sql-guide"
+            href="/databases"
             className="text-xs font-medium px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-900 transition-colors"
           >
-            PostgreSQL SQL Study Guide
+            DB Study Path (8 Levels)
           </Link>
           <Link
-            href="/db-design"
+            href="/interview/databases"
             className="text-xs font-medium px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-900 transition-colors"
           >
-            DB Design Book
+            DB Interview Bank
+          </Link>
+          <Link
+            href="/cheatsheets/sql"
+            className="text-xs font-medium px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-900 transition-colors"
+          >
+            SQL Cheat Sheet
           </Link>
           <Link
             href="/sql"

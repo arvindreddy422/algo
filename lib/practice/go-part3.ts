@@ -820,4 +820,256 @@ export const goProblemsPart3: PracticeProblem[] = [
       { title: "Go Interview Bank: Tricky Snippets", href: "/interview/golang", kind: "Architecture" },
     ],
   },
+  {
+    number: 31,
+    slug: "postgres-outbox-skiplocked",
+    track: "go",
+    title: "Transactional Outbox & `SKIP LOCKED` Job Queue (`pgx` Pattern)",
+    tier: "Capstone",
+    domain: "HTTP & APIs",
+    difficulty: "Hard",
+    timeboxMinutes: 65,
+    topics: ["Transactional Outbox", "SKIP LOCKED", "pgxpool", "Idempotency", "Testcontainers"],
+    summary:
+      "Build a multi-worker transactional outbox + job dispatcher supporting atomic business+outbox writes, `SKIP LOCKED` leasing, stale-lease reaping, and production `pgx`/`testcontainers-go` wiring.",
+    openingPrompt:
+      "Implement a Go Order + Outbox service where `CreateOrder` commits both the business row and outbox event in ONE atomic transaction, and multiple publisher workers claim pending events concurrently without duplicate/locked contention (`SKIP LOCKED` semantics).",
+    generalConversation: [
+      {
+        question: "Why never publish to Kafka/HTTP inside the SQL transaction before `Commit()`?",
+        answer: "If Kafka succeeds and `Commit()` rolls back, you published a phantom event! And holding a DB transaction open across a slow network call exhausts the connection pool.",
+      },
+      {
+        question: "What happens if a worker crashes after leasing an outbox row?",
+        answer: "Store `lease_expires_at`. A reaper reclaims expired leases back to `pending` with backoff, and consumers deduplicate via the event's unique `idempotency_key`.",
+      },
+    ],
+    functionalRequirements: [
+      "`CreateOrder(ctx, orderID, amountCents, idemKey)` atomically inserts order + outbox event (idempotent on `idemKey`).",
+      "`LeaseNext(ctx, workerID, ttl)` skips already-locked rows so N concurrent workers claim disjoint events.",
+      "Reaper resets expired leases; past `maxAttempts` moves row to `dead`.",
+    ],
+    nonFunctionalRequirements: [
+      "Local test suite runs zero-dependency under `go test -race` AND includes copy-ready `pgxpool` + `testcontainers-go` SQL queries.",
+      "Zero lost updates or duplicate simultaneous leases across concurrent workers.",
+    ],
+    outOfScope: ["Multi-region CDC Debezium setup."],
+    followUps: [
+      "What composite PostgreSQL index does `WHERE status='ready' AND run_at <= now() ORDER BY run_at FOR UPDATE SKIP LOCKED` require?",
+      "How do you size `pgxpool.Config.MaxConns` across 10 Go pods sharing a Postgres instance with `max_connections = 200`?",
+    ],
+    theoryUnlocked: [
+      {
+        question: "Explain the dual-write problem and how the Transactional Outbox solves it.",
+        answer: "Writing DB + Kafka in separate calls has no atomic 2PC—either can fail independently. Writing business row + outbox row in one DB transaction guarantees atomicity; async workers relay with at-least-once delivery + idempotent consumers.",
+      },
+    ],
+    hints: [
+      {
+        level: 1,
+        title: "Keep the Lease Transaction Sub-Millisecond",
+        content: "Transaction 1: `SELECT ... FOR UPDATE SKIP LOCKED` + mark `leased`. Commit. Execute HTTP/Kafka I/O *outside* the DB lock. Transaction 2: mark `sent`.",
+      },
+    ],
+    useChecklist: [
+      "Atomic business + outbox write in 1 transaction",
+      "`SKIP LOCKED` disjoint worker leasing + `lease_expires_at` reaper",
+      "Idempotency key unique check",
+    ],
+    avoidChecklist: [
+      "Holding SQL transaction across outbound HTTP/Kafka calls",
+      "Polling without `ORDER BY` + matching partial index",
+    ],
+    references: [
+      { title: "Go Level 9: SQL, Jobs & Outbox", href: "/golang/level-09-data", kind: "Guide" },
+      { title: "Postgres Internals: MVCC & Locks", href: "/internals", kind: "Architecture" },
+    ],
+  },
+  {
+    number: 32,
+    slug: "redis-lua-distributed-limiter",
+    track: "go",
+    title: "Distributed Atomic Rate Limiter (Redis Lua + Local Fallback)",
+    tier: "Advanced",
+    domain: "HTTP & APIs",
+    difficulty: "Medium",
+    timeboxMinutes: 50,
+    topics: ["Redis Lua", "Atomic Check-and-Set", "Token Bucket", "Fail-Open/Fallback"],
+    summary:
+      "Implement an atomic Lua-semantics distributed token bucket with automatic degradation to a process-local sharded limiter when Redis times out or disconnects.",
+    openingPrompt:
+      "Build a Go `DistributedLimiter` that runs atomic token-bucket checks against a Redis-compatible store (simulated via atomic Lua-style single-step execution in tests) and seamlessly falls back to an in-process limiter when the remote store errors or exceeds a 50ms budget.",
+    generalConversation: [
+      {
+        question: "Why is `GET` + `SET` in Go code broken for a distributed Redis rate limiter?",
+        answer: "Between `GET` and `SET`, 10 pods read the same token count and all allow the request! A server-side **Lua script** executes atomically on Redis in one round-trip.",
+      },
+      {
+        question: "What is the tradeoff when falling back to a process-local limiter across N pods?",
+        answer: "Each pod enforces up to `limit`, so worst-case global throughput becomes `N * limit` during Redis outage—a deliberate availability-over-strict-cap tradeoff.",
+      },
+    ],
+    functionalRequirements: [
+      "Single atomic `EvalAllow(ctx, key, rate, burst, now)` executing refill + consume in one step.",
+      "Wrap remote call in short timeout (`50ms`); on error/timeout, trip fast to local fallback limiter without crashing requests.",
+      "Include production `go-redis/v9` `redis.NewScript(...)` reference ready to paste.",
+    ],
+    nonFunctionalRequirements: [
+      "Zero races under `go test -race` across 50 concurrent callers.",
+      "Expose `FallbackActive` counter/metric so ops knows Redis degraded.",
+    ],
+    outOfScope: ["Redis Cluster hash-tag resharding."],
+    followUps: [
+      "Why do you set `PEXPIRE` on every Redis bucket write?",
+      "How does `redis.NewScript` use `EVALSHA` and auto-fallback to `EVAL` on `NOSCRIPT`?",
+    ],
+    theoryUnlocked: [
+      {
+        question: "Sliding Window Log vs Token Bucket in Redis—which uses less memory?",
+        answer: "Token Bucket stores only 2 numbers (`tokens`, `ts`) per tenant (`O(1)` memory), whereas Sliding Window Log in a Redis `ZSET` stores 1 entry per request (`O(limit)` memory).",
+      },
+    ],
+    hints: [
+      {
+        level: 1,
+        title: "Clean Remote Store Interface",
+        content: "Define `type ScriptStore interface { EvalTokenBucket(ctx context.Context, key string, rate, burst float64, now time.Time) (bool, error) }` so unit tests simulate atomic execution + injected latency/errors cleanly.",
+      },
+    ],
+    useChecklist: [
+      "Atomic single-step check+refill+expire",
+      "Strict 50ms context timeout on remote store",
+      "Graceful degradation to local limiter + metric flag",
+    ],
+    avoidChecklist: [
+      "Two separate Redis `Get`/`Set` network calls",
+      "Letting Redis outage hang or 500 every API request",
+    ],
+    references: [
+      { title: "Problem #12: Sharded Rate Limiter", href: "/go-practice/sharded-rate-limiter", kind: "Pattern" },
+      { title: "Go Level 9: Redis Atomic Lua", href: "/golang/level-09-data", kind: "Guide" },
+    ],
+  },
+  {
+    number: 33,
+    slug: "protobuf-dual-grpc-http-service",
+    track: "go",
+    title: "Protobuf Contract Evolution & Dual HTTP/gRPC Service",
+    tier: "Intermediate",
+    domain: "gRPC & Streaming",
+    difficulty: "Medium",
+    timeboxMinutes: 55,
+    topics: ["Protobuf", "buf breaking", "Schema Evolution", "Dual HTTP/gRPC", "Validation"],
+    summary:
+      "Master Protobuf wire evolution rules (`reserved`, `oneof`, `optional`) and build a single Go service serving clean domain handlers over both JSON HTTP and binary length-prefixed RPC.",
+    openingPrompt:
+      "Implement a version-tolerant binary + JSON dual-protocol Go service (`CreateOrder` / `GetOrder`) that enforces strict schema rules (unknown field handling, idempotent wire framing, unified domain error-to-HTTP/gRPC status mapping) alongside a `buf` `.proto` contract reference.",
+    generalConversation: [
+      {
+        question: "What happens on the wire if you delete field `string email = 3;` from a `.proto` and reuse `= 3` for `int64 age = 3;`?",
+        answer: "Wire corruption! Older clients still send tag `3` as length-delimited string bytes while new servers decode varint `age`. Always mark removed tags/names `reserved 3; reserved \"email\";`!",
+      },
+    ],
+    functionalRequirements: [
+      "Single `OrderService` core returning domain errors (`ErrNotFound`, `ErrInvalid`, `ErrConflict`).",
+      "Map domain errors cleanly to HTTP status codes (`404`, `400`, `409`) AND gRPC status codes (`NotFound`, `InvalidArgument`, `AlreadyExists`).",
+      "Support binary length-prefixed RPC framing (`[4-byte len][payload]`) + HTTP JSON endpoints in one process.",
+    ],
+    nonFunctionalRequirements: [
+      "Include `proto/order/v1/order.proto` + `buf.yaml` reference showing safe v1->v2 evolution.",
+      "Zero panics on truncated/malformed binary frames (verified with fuzz/unit test).",
+    ],
+    outOfScope: ["Compiling `protoc` plugins during `go test`."],
+    followUps: [
+      "How do ConnectRPC and `grpc-gateway` differ when serving browser JSON + backend gRPC from one Go server?",
+      "Why is `int64` serialized as a string in Protobuf JSON (`protojson`)?",
+    ],
+    theoryUnlocked: [
+      {
+        question: "Why does `proto3` use explicit `optional` for scalar presence detection?",
+        answer: "In proto3, default scalars (`0`, `\"\"`, `false`) are omitted on the wire; `optional` generates a pointer/presence bit so servers distinguish 'unset' from 'explicitly set to 0'.",
+      },
+    ],
+    hints: [
+      {
+        level: 1,
+        title: "Transport-Agnostic Core + Thin Adapters",
+        content: "Keep business logic in `OrderService` with zero `http` or `grpc` imports; write two tiny mapper functions `toHTTPStatus(err)` and `toRPCCode(err)`.",
+      },
+    ],
+    useChecklist: [
+      "Transport-agnostic service core + error-code mappers",
+      "`io.ReadFull` + max frame cap on binary RPC frames",
+      "`reserved` tags/names in `.proto` evolution checklist",
+    ],
+    avoidChecklist: [
+      "Reusing deleted protobuf field numbers",
+      "Duplicating validation/business logic across HTTP and gRPC handlers",
+    ],
+    references: [
+      { title: "Problem #22: gRPC Bidi Streaming", href: "/go-practice/grpc-bidi-streaming", kind: "Pattern" },
+      { title: "Go Level 4: Binary Framing", href: "/golang/level-04-programs", kind: "Guide" },
+    ],
+  },
+  {
+    number: 34,
+    slug: "k8s-operator-crd-envtest",
+    track: "go",
+    title: "Kubernetes Operator: CRD Lifecycle, Finalizer & Status Patch (`controller-runtime` Pattern)",
+    tier: "Capstone",
+    domain: "K8s & DevOps",
+    difficulty: "Hard",
+    timeboxMinutes: 70,
+    topics: ["controller-runtime", "CRD", "Finalizers", "Status Subresource", "envtest"],
+    summary:
+      "Build a complete Kubernetes Operator lifecycle (Spec/Status separation, Generation predicate, Finalizer external cleanup, Status Conditions, and `controller-runtime` + `envtest` production code).",
+    openingPrompt:
+      "Implement a `WebApp` Operator reconciler managing desired replica/config convergence, `Conditions` (`Ready=True/False`) on the `.status` subresource without triggering infinite reconcile loops, and external-resource cleanup via a Finalizer.",
+    generalConversation: [
+      {
+        question: "Why can updating `.status` at the end of `Reconcile()` cause an infinite reconcile loop?",
+        answer: "Updating `.status` increments `metadata.resourceVersion`, which fires a Watch Update event! Fix it by attaching `predicate.GenerationChangedPredicate` (since `.status` changes do NOT increment `metadata.generation`)!",
+      },
+    ],
+    functionalRequirements: [
+      "Skip status-only no-op reconciles when `Generation == ObservedGeneration` and external state matches.",
+      "Attach finalizer on create; on `DeletionTimestamp != nil`, clean up external dependency once, remove finalizer, and allow deletion.",
+      "Update `Status.Conditions` + `ObservedGeneration` via separate status subresource update with conflict retry.",
+    ],
+    nonFunctionalRequirements: [
+      "Local simulation tests verify: 1) create -> Ready, 2) status update does NOT infinite-loop, 3) delete runs finalizer cleanup exactly once.",
+      "Includes copy-ready `controller-runtime` + `envtest` production file.",
+    ],
+    outOfScope: ["Running a live `kind` cluster inside `go test`."],
+    followUps: [
+      "Why must RBAC rules grant separate permissions for `webapps` AND `webapps/status` AND `webapps/finalizers`?",
+      "How do `OwnerReferences` enable automatic garbage collection of child Deployments/Services?",
+    ],
+    theoryUnlocked: [
+      {
+        question: "Difference between `metadata.generation` and `metadata.resourceVersion` in Kubernetes?",
+        answer: "`resourceVersion` changes on ANY write (spec, status, annotations, labels). `generation` increments ONLY when `.spec` changes—making `GenerationChangedPredicate` essential to stop status-update reconcile storms.",
+      },
+    ],
+    hints: [
+      {
+        level: 1,
+        title: "Use `controllerutil.ContainsFinalizer` Pattern",
+        content: "If `DeletionTimestamp.IsZero()` and finalizer missing -> add finalizer and return. If deleting and finalizer present -> run `cleanupExternal()`, remove finalizer, update, return.",
+      },
+    ],
+    useChecklist: [
+      "`Generation` vs `ResourceVersion` separation",
+      "Idempotent external cleanup before removing finalizer",
+      "Separate `Status()` subresource patch + `ObservedGeneration`",
+    ],
+    avoidChecklist: [
+      "Triggering reconciles on `.status` changes endlessly",
+      "Deleting external resources after removing finalizer (orphans cloud resources on crash)",
+    ],
+    references: [
+      { title: "Problem #25: Mini K8s Workqueue", href: "/go-practice/k8s-reconciler-workqueue", kind: "Pattern" },
+      { title: "Flagship K8s Controller Blueprint", href: "/projects-blueprint", kind: "Architecture" },
+    ],
+  },
 ];

@@ -1,207 +1,141 @@
 import Link from "next/link";
-import { ArrowRight, BookOpen, Boxes, CheckSquare, Database, DatabaseZap, MessagesSquare, Table2 } from "lucide-react";
-import { DbDiagram } from "@/components/db/DbDiagrams";
-import { getSessionUser } from "@/lib/sessionUser";
+import { ArrowRight, Code2, Database, ScrollText, Target } from "lucide-react";
+import { DB_PHASES, dbLevels } from "@/lib/databases/catalog";
 
 export const metadata = {
-  title: "PostgreSQL Roadmap & Visual Hub | DSA Coach",
+  title: "Databases & PostgreSQL | DSA Coach",
   description:
-    "Clear step-by-step PostgreSQL learning roadmap: what each tool is for, visual diagrams, 5-phase progression from SQL queries to internals and production triage.",
+    "Crisp 8-level PostgreSQL & SQL study path: execution order, joins, schema keys, B-Tree/GIN/BRIN indexes, EXPLAIN tuning, MVCC/WAL internals, locks, and triage.",
 };
 
-const phases = [
-  {
-    phase: "Phase 1 · Weeks 1–2",
-    title: "SQL Syntax, Core Schemas & Query Muscle Memory",
-    goal: "Write bug-free SELECT, JOIN, GROUP BY, CTEs, and Window queries in PostgreSQL before diving into storage internals.",
-    steps: [
-      {
-        title: "SQL Prerequisites & Crispy Notes",
-        desc: "Start here: 7 visual rules with PostgreSQL docs, traps (NULL != 2, NOT IN, LAST_VALUE), and mini snippets.",
-        href: "/sql/prerequisites",
-        badge: "Start First",
-        icon: CheckSquare,
-        adminOnly: true,
-      },
-      {
-        title: "145-Problem SQL Practice (Stage 1 → 7)",
-        desc: "Ordered Basic-to-Intense track (LeetCode, DataLemur, HackerRank, PGExercises & Built-in Postgres scenarios).",
-        href: "/sql",
-        badge: "Hands-On",
-        icon: Database,
-        adminOnly: true,
-      },
-      {
-        title: "DB Design Book (PostgreSQL)",
-        desc: "Turn product specs into normalized tables, constraints, keys (BIGINT vs UUIDv7), and compare 13 reference schemas.",
-        href: "/db-design",
-        badge: "Modeling",
-        icon: Boxes,
-      },
-    ],
-  },
-  {
-    phase: "Phase 2 & 3 · Core Engine",
-    title: "Indexing, EXPLAIN (ANALYZE, BUFFERS), MVCC & Locks",
-    goal: "Understand why queries scan vs seek, how composite indexes & partial indexes work, and how Postgres handles concurrency without locking readers.",
-    steps: [
-      {
-        title: "PostgreSQL Internals Book",
-        desc: "Visual guide to 8 KB heap pages, B-tree/GIN/BRIN indexes, EXPLAIN plans, MVCC bloat, autovacuum, WAL, and SDE-1/2/3 Q&A.",
-        href: "/internals",
-        badge: "Deep Mechanics",
-        icon: BookOpen,
-      },
-      {
-        title: "PostgreSQL SQL Study Guide",
-        desc: "Execution order, sargable predicates, LATERAL joins, JSONB, keyset pagination, ON CONFLICT upserts, and SKIP LOCKED.",
-        href: "/sql-guide",
-        badge: "SQL Guide",
-        icon: Table2,
-      },
-    ],
-  },
-  {
-    phase: "Phase 4 & 5 · Production & Interviews",
-    title: "ORM N+1, Zero-Downtime Migrations, PITR & Incident Drills",
-    goal: "Stop N+1 queries, tune PgBouncer, deploy CONCURRENTLY / NOT VALID migrations, and ace SDE-1/SDE-2 triage scenarios.",
-    steps: [
-      {
-        title: "PostgreSQL Interview Track",
-        desc: "Structured Problem -> Workable Fix -> Optimal Tradeoff solutions across SQL, Indexing, Concurrency, Migrations, PITR & Incident Drills.",
-        href: "/interview/databases",
-        badge: "Interview Prep",
-        icon: MessagesSquare,
-      },
-      {
-        title: "PostgreSQL Ops & Internals Guide",
-        desc: "psql workflows, storage/WAL tuning, replication lag queries, PITR recovery config, and live pg_stat_activity triage.",
-        href: "/postgresql-ops",
-        badge: "Ops Guide",
-        icon: DatabaseZap,
-      },
-    ],
-  },
-];
+const priorityBadge = {
+  "High Impact": "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300",
+  Core: "bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-300",
+  "Deep Dive": "bg-violet-100 text-violet-800 dark:bg-violet-500/20 dark:text-violet-300",
+} as const;
 
-export default async function DatabasesHubPage() {
-  const user = await getSessionUser();
-  const isAdmin = user?.role === "admin";
-
+export default function DatabasesPathPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-8 pb-16">
-      <header className="space-y-3 border-b border-zinc-200 pb-6 dark:border-zinc-800">
-        <span className="text-xs font-semibold uppercase tracking-[0.16em] text-sky-700 dark:text-sky-400">
-          PostgreSQL Only · Learning Hub
-        </span>
-        <h1 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
-          One Clear Flow: What Is What in Databases
-        </h1>
-        <p className="max-w-[68ch] text-[15px] leading-6 text-zinc-600 dark:text-zinc-300">
-          Everything here uses **PostgreSQL** exclusively—no juggling conflicting MySQL, Oracle, or NoSQL dialects.
-          Follow the 5 phases top-to-bottom so SQL queries, schema design, internals, and outage triage build on each other naturally.
-        </p>
-      </header>
+      <header className="space-y-4 border-b border-zinc-200 pb-6 dark:border-zinc-800">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-semibold uppercase tracking-[0.16em] text-sky-700 dark:text-sky-400">
+            PostgreSQL &amp; SQL Study Path
+          </span>
+          <span className="font-mono text-xs text-zinc-400 dark:text-zinc-500">
+            {dbLevels.length} levels · 3 phases
+          </span>
+        </div>
 
-      <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400">
-          Visual Flow Map
-        </h2>
-        <figure className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/images/db/pg-learning-roadmap.jpg"
-            alt="PostgreSQL Learning Flow Phase 1 to 5"
-            className="w-full h-auto bg-white"
-          />
-          <figcaption className="border-t border-zinc-200 px-4 py-2 text-[12.5px] leading-5 text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
-            5-Phase PostgreSQL roadmap: clear SQL &amp; schemas before diving into query internals, migrations, and incident drills.
-          </figcaption>
-        </figure>
-        <DbDiagram
-          id="five-phase-flow"
-          caption="Interactive step summary: SQL practice -> Schema design -> Internals -> Backend migrations & incident triage."
-        />
-      </section>
-
-      <div className="space-y-8">
-        {phases.map((group) => {
-          const visibleSteps = group.steps.filter((s) => isAdmin || !s.adminOnly);
-          return (
-            <section key={group.phase} className="space-y-3">
-              <div>
-                <div className="text-xs font-semibold uppercase tracking-[0.14em] text-sky-700 dark:text-sky-400">
-                  {group.phase}
-                </div>
-                <h2 className="text-lg font-semibold text-zinc-950 dark:text-white">{group.title}</h2>
-                <p className="text-sm text-zinc-600 dark:text-zinc-400">{group.goal}</p>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {visibleSteps.map((step) => {
-                  const Icon = step.icon;
-                  return (
-                    <Link
-                      key={step.href}
-                      href={step.href}
-                      className="group flex flex-col justify-between rounded-xl border border-zinc-200 bg-white p-4 transition-colors hover:border-sky-400 hover:bg-sky-50/30 dark:border-zinc-800 dark:bg-zinc-900/50 dark:hover:border-sky-600 dark:hover:bg-zinc-900"
-                    >
-                      <div>
-                        <div className="flex items-center justify-between gap-2 mb-2">
-                          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-zinc-950 dark:text-white">
-                            <Icon className="h-4 w-4 text-sky-600 dark:text-sky-400 shrink-0" />
-                            {step.title}
-                          </span>
-                          <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300 shrink-0">
-                            {step.badge}
-                          </span>
-                        </div>
-                        <p className="text-[13.5px] leading-6 text-zinc-600 dark:text-zinc-400">{step.desc}</p>
-                      </div>
-                      <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-sky-700 dark:text-sky-400 group-hover:translate-x-0.5 transition-transform">
-                        Open <ArrowRight className="h-3.5 w-3.5" />
-                      </span>
-                    </Link>
-                  );
-                })}
-              </div>
-            </section>
-          );
-        })}
-      </div>
-
-      <section className="space-y-4 border-t border-zinc-200 pt-6 dark:border-zinc-800">
         <div>
-          <h2 className="text-lg font-semibold text-zinc-950 dark:text-white">
-            Visual Cheat Gallery (Core Mechanics at a Glance)
-          </h2>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Four diagrams you will reach for repeatedly while writing SQL, modeling schemas, and reading `EXPLAIN (ANALYZE, BUFFERS)`.
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
+            Concise SQL, Query Tuning &amp; PostgreSQL Internals
+          </h1>
+          <p className="mt-1.5 max-w-[68ch] text-[15px] leading-6 text-zinc-600 dark:text-zinc-300">
+            Everything in proper interview order—zero bloat. Drill queries in{" "}
+            <strong className="font-semibold text-zinc-950 dark:text-white">SQL Practice</strong>, study these 8 crisp
+            levels, and speak answers out loud in{" "}
+            <strong className="font-semibold text-zinc-950 dark:text-white">DB Interview Bank</strong>.
           </p>
         </div>
-        <DbDiagram
-          id="execution-order"
-          caption="Logical SQL execution order: why WHERE cannot see SELECT aliases and HAVING runs after GROUP BY."
-        />
-        <DbDiagram
-          id="joins-nulls"
-          caption="Join invariants: keep optional filters in ON, and use NOT EXISTS instead of NOT IN when NULLs exist."
-        />
-        <DbDiagram
-          id="mvcc-locks"
-          caption="PostgreSQL execution essentials: composite index order, MVCC tuple updates, lock_timeout, and SKIP LOCKED."
-        />
-        <figure className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/images/db/pg-architecture-flow.jpg"
-            alt="Inside PostgreSQL: Query to Disk architecture"
-            className="w-full h-auto bg-white"
-          />
-          <figcaption className="border-t border-zinc-200 px-4 py-2 text-[12.5px] leading-5 text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
-            Inside PostgreSQL: Client → PgBouncer Pool → Planner &amp; Indexes → Shared Buffers (RAM) ↔ 8 KB Heap Pages, WAL &amp; Autovacuum.
-          </figcaption>
-        </figure>
-      </section>
+
+        <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-4 dark:border-sky-900/70 dark:bg-sky-950/30">
+          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-sky-800 dark:text-sky-300">
+            <Target className="h-3.5 w-3.5" aria-hidden />
+            80/20 Interview Fast-Track
+          </p>
+          <p className="mt-1.5 text-[13.5px] leading-6 text-zinc-700 dark:text-zinc-200">
+            Check off <strong>SQL Prerequisites</strong>, solve SQL queries in <strong>SQL Practice</strong>, then
+            master <strong>Levels 3–6</strong> (Indexes, <code className="rounded bg-white/80 px-1 py-0.5 font-mono text-xs dark:bg-zinc-900">EXPLAIN (ANALYZE, BUFFERS)</code>, MVCC/WAL, and{" "}
+            <code className="rounded bg-white/80 px-1 py-0.5 font-mono text-xs dark:bg-zinc-900">SKIP LOCKED</code>) +{" "}
+            <strong>Level 7–8</strong> (Migrations &amp; Triage).
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/sql/prerequisites"
+            className="inline-flex items-center gap-2 rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-sky-700"
+          >
+            SQL Prerequisites
+            <ArrowRight className="h-4 w-4" aria-hidden />
+          </Link>
+          <Link
+            href="/sql"
+            className="inline-flex items-center gap-2 rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+          >
+            <Database className="h-4 w-4 text-sky-600 dark:text-sky-400" aria-hidden />
+            145 SQL Problems
+          </Link>
+          <Link
+            href="/interview/databases"
+            className="inline-flex items-center gap-2 rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+          >
+            <Code2 className="h-4 w-4 text-violet-600 dark:text-violet-400" aria-hidden />
+            DB Interview Bank
+          </Link>
+          <Link
+            href="/cheatsheets/sql"
+            className="inline-flex items-center gap-2 rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+          >
+            <ScrollText className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden />
+            SQL Cheat Sheet
+          </Link>
+        </div>
+      </header>
+
+      {DB_PHASES.map((phase) => {
+        const levels = dbLevels.filter((level) => level.phase === phase.id);
+        return (
+          <section key={phase.id} className="space-y-3">
+            <div>
+              <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400">
+                {phase.title}
+              </h2>
+              <p className="mt-1 text-[13.5px] leading-6 text-zinc-600 dark:text-zinc-400">{phase.subtitle}</p>
+            </div>
+            <ol className="space-y-2.5">
+              {levels.map((level) => {
+                const Icon = level.icon;
+                return (
+                  <li key={level.slug}>
+                    <Link
+                      href={`/databases/${level.slug}`}
+                      className="group flex items-start gap-4 rounded-xl border border-zinc-200/90 bg-white px-4 py-4 transition-colors hover:border-sky-400/70 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900/50 dark:hover:border-sky-600/60 dark:hover:bg-zinc-900 sm:px-5"
+                    >
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-zinc-100 font-mono text-sm font-semibold text-zinc-700 transition-colors group-hover:bg-sky-600 group-hover:text-white dark:bg-zinc-800 dark:text-zinc-200 dark:group-hover:bg-sky-600">
+                        {String(level.n).padStart(2, "0")}
+                      </span>
+                      <span className="min-w-0 flex-1 space-y-1">
+                        <span className="flex flex-wrap items-center gap-2 text-[15.5px] font-semibold text-zinc-950 dark:text-white">
+                          <Icon className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" aria-hidden />
+                          <span>{level.title}</span>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${priorityBadge[level.priority]}`}
+                          >
+                            {level.priority}
+                          </span>
+                        </span>
+                        <span className="block text-[13.5px] leading-6 text-zinc-600 dark:text-zinc-300">
+                          {level.blurb}
+                        </span>
+                        <span className="block text-xs leading-5 text-zinc-500 dark:text-zinc-400">
+                          <strong className="font-medium text-zinc-700 dark:text-zinc-200">Focus:</strong>{" "}
+                          {level.mustKnow}
+                        </span>
+                      </span>
+                      <ArrowRight
+                        className="mt-1.5 h-4 w-4 shrink-0 text-zinc-300 transition-all group-hover:translate-x-0.5 group-hover:text-sky-600 dark:text-zinc-600 dark:group-hover:text-sky-400"
+                        aria-hidden
+                      />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        );
+      })}
     </div>
   );
 }

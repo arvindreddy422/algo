@@ -17,7 +17,6 @@ import {
   Link2,
   CalendarCheck,
   Table2,
-  DatabaseZap,
   MessagesSquare,
   Code2,
   BookOpen,
@@ -35,7 +34,6 @@ import {
   ShieldCheck,
   Rocket,
 } from "lucide-react";
-import { PARTS as dbDesignParts } from "@/lib/db-design/outline";
 
 export type NavBadge = "dsa-review" | "sql-review";
 
@@ -71,13 +69,17 @@ export const navGroups: NavGroup[] = [
   {
     label: "Databases",
     items: [
-      { name: "DB Roadmap (Start)", href: "/databases", icon: Compass },
       {
         name: "1. SQL Practice",
         href: "/sql",
         icon: Database,
         adminOnly: true,
-        isActive: (pathname) => pathname === "/sql" || pathname.startsWith("/sql/problem") || pathname === "/sql/prerequisites" || pathname === "/sql/bookmarks" || pathname === "/sql/completed",
+        isActive: (pathname) =>
+          pathname === "/sql" ||
+          pathname.startsWith("/sql/problem") ||
+          pathname.startsWith("/sql/prerequisites") ||
+          pathname.startsWith("/sql/bookmarks") ||
+          pathname.startsWith("/sql/completed"),
       },
       {
         name: "SQL Review",
@@ -88,26 +90,23 @@ export const navGroups: NavGroup[] = [
         isActive: (pathname) => pathname.startsWith("/sql/review"),
       },
       {
-        name: "2. DB Design Book",
-        href: "/db-design",
-        icon: Boxes,
-        isActive: (pathname) =>
-          pathname === "/db-design" || dbDesignParts.some((part) => part.slugs.some((slug) => pathname === `/db-design/${slug}`)),
-      },
-      {
-        name: "3. Postgres Internals",
-        href: "/internals",
+        name: "2. DB Study Path",
+        href: "/databases",
         icon: BookOpen,
-        isActive: (pathname) => pathname.startsWith("/internals"),
+        isActive: (pathname) => pathname === "/databases" || pathname.startsWith("/databases/"),
       },
       {
-        name: "4. Postgres Interviews",
+        name: "3. DB Interview Bank",
         href: "/interview/databases",
         icon: MessagesSquare,
         isActive: (pathname) => pathname.startsWith("/interview/databases"),
       },
-      { name: "SQL Study Guide", href: "/sql-guide", icon: Table2 },
-      { name: "PG Ops Guide", href: "/postgresql-ops", icon: DatabaseZap },
+      {
+        name: "4. SQL Cheat Sheet",
+        href: "/cheatsheets/sql",
+        icon: Table2,
+        isActive: (pathname) => pathname.startsWith("/cheatsheets/sql"),
+      },
     ],
   },
   {

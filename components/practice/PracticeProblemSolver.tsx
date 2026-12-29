@@ -13,6 +13,8 @@ import {
   ChevronDown,
   ChevronRight,
   Clock,
+  Code2,
+  Copy,
   Lightbulb,
   MessageSquare,
   Pause,
@@ -23,6 +25,7 @@ import {
   ShieldAlert,
   SkipForward,
   Sparkles,
+  Terminal,
 } from "lucide-react";
 import {
   markPracticeSolvedAction,
@@ -33,13 +36,14 @@ import { DifficultyBadge } from "@/features/study/components/DifficultyBadge";
 import { SOLVER_CONFIDENCE } from "@/features/study/schedule";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { useStopwatch } from "@/hooks/useStopwatch";
-import type { PracticeProblem, PracticeProgressRecord } from "@/lib/practice/types";
+import type { PracticeCodeBundle, PracticeProblem, PracticeProgressRecord } from "@/lib/practice/types";
 import { cn } from "@/lib/utils";
 import type { ConfidenceLevel } from "@/types";
 
 export function PracticeProblemSolver({
   problem,
   initialProgress,
+  codeBundle,
   backHref,
   backLabel,
   nextProblemSlug,
@@ -47,6 +51,7 @@ export function PracticeProblemSolver({
 }: {
   problem: PracticeProblem;
   initialProgress: PracticeProgressRecord;
+  codeBundle?: PracticeCodeBundle | null;
   backHref: string;
   backLabel: string;
   nextProblemSlug: string | null;
@@ -66,8 +71,17 @@ export function PracticeProblemSolver({
   const [showUseAvoidGuide, setShowUseAvoidGuide] = useState(false);
   const [showFollowUps, setShowFollowUps] = useState(false);
   const [showTheoryUnlocked, setShowTheoryUnlocked] = useState(false);
+  const [showCodeBundle, setShowCodeBundle] = useState(false);
+  const [codeTab, setCodeTab] = useState<"solution" | "test" | "prod">("solution");
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [checkedBuildSteps, setCheckedBuildSteps] = useState<Record<number, boolean>>({});
   const [showConfidence, setShowConfidence] = useState(false);
+
+  const handleCopy = useCallback((key: string, text: string) => {
+    void navigator.clipboard?.writeText(text);
+    setCopiedKey(key);
+    window.setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 1500);
+  }, []);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const [busyAction, setBusyAction] = useState(false);
 
@@ -327,6 +341,12 @@ export function PracticeProblemSolver({
             <p className="rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-3.5 text-[14.5px] leading-6 text-zinc-900 dark:border-emerald-900/60 dark:bg-emerald-950/20 dark:text-zinc-100">
               &ldquo;{problem.openingPrompt}&rdquo;
             </p>
+            {problem.verbalPitch && (
+              <div className="rounded-xl border border-zinc-200/80 bg-zinc-50/70 px-3.5 py-2.5 text-[12.5px] leading-5 text-zinc-700 dark:border-zinc-800 dark:bg-zinc-950/50 dark:text-zinc-300">
+                <span className="font-semibold text-zinc-950 dark:text-white">30s Verbal Pitch Before Typing: </span>
+                {problem.verbalPitch}
+              </div>
+            )}
           </section>
 
           {/* 2. General Interviewer Conversation */}
@@ -519,12 +539,119 @@ export function PracticeProblemSolver({
             </div>
           </section>
 
-          {/* 5. App References */}
+          {/* 5. Runnable Local Code & -race Tests */}
+          {codeBundle && (
+            <section className="space-y-3 rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900/50">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowCodeBundle((v) => !v)}
+                  className="flex items-center gap-2 text-left text-sm font-semibold text-zinc-950 dark:text-white"
+                >
+                  <Code2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                  <span>5 · Runnable Go Code &amp; `-race` Tests ({codeBundle.dirName})</span>
+                  {showCodeBundle ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleCopy("cmd", codeBundle.testCmd)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 font-mono text-[11px] font-medium text-zinc-700 hover:border-emerald-400 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200"
+                >
+                  <Terminal className="h-3 w-3 text-emerald-600" />
+                  <span>{copiedKey === "cmd" ? "Copied!" : codeBundle.testCmd}</span>
+                  <Copy className="h-3 w-3 opacity-60" />
+                </button>
+              </div>
+
+              {!showCodeBundle ? (
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  Write your own implementation first, run <code className="font-mono">{codeBundle.testCmd}</code>{" "}
+                  locally, then expand to compare with the verified reference solution &amp; tests.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setCodeTab("solution")}
+                        className={cn(
+                          "rounded-lg px-2.5 py-1 font-mono text-xs font-semibold transition",
+                          codeTab === "solution"
+                            ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
+                            : "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+                        )}
+                      >
+                        solution.go
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCodeTab("test")}
+                        className={cn(
+                          "rounded-lg px-2.5 py-1 font-mono text-xs font-semibold transition",
+                          codeTab === "test"
+                            ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
+                            : "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+                        )}
+                      >
+                        solution_test.go
+                      </button>
+                      {codeBundle.prodReference && (
+                        <button
+                          type="button"
+                          onClick={() => setCodeTab("prod")}
+                          className={cn(
+                            "rounded-lg px-2.5 py-1 font-mono text-xs font-semibold transition",
+                            codeTab === "prod"
+                              ? "bg-sky-700 text-white"
+                              : "bg-sky-50 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300"
+                          )}
+                        >
+                          PROD_REFERENCE.md
+                        </button>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleCopy(
+                          "code",
+                          codeTab === "solution"
+                            ? codeBundle.solutionCode
+                            : codeTab === "test"
+                            ? codeBundle.testCode
+                            : codeBundle.prodReference ?? ""
+                        )
+                      }
+                      className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 px-2.5 py-1 text-xs font-medium text-zinc-700 hover:border-emerald-400 dark:border-zinc-700 dark:text-zinc-200"
+                    >
+                      <Copy className="h-3 w-3" />
+                      <span>{copiedKey === "code" ? "Copied!" : "Copy Code"}</span>
+                    </button>
+                  </div>
+
+                  <pre className="max-h-[420px] overflow-auto rounded-xl border border-zinc-200 bg-zinc-950 p-3.5 font-mono text-[12px] leading-5 text-zinc-100 dark:border-zinc-800">
+                    <code>
+                      {codeTab === "solution"
+                        ? codeBundle.solutionCode
+                        : codeTab === "test"
+                        ? codeBundle.testCode
+                        : codeBundle.prodReference}
+                    </code>
+                  </pre>
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* 6. App References */}
           <section className="space-y-3 rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900/50">
             <div className="flex items-center gap-2">
               <BookOpen className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
               <h2 className="text-sm font-semibold text-zinc-950 dark:text-white">
-                5 · Patterns, Concurrency &amp; Solution References
+                {codeBundle ? "6" : "5"} · Patterns, Concurrency &amp; Solution References
               </h2>
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
