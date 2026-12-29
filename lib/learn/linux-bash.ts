@@ -21,6 +21,10 @@ export const linuxBashLesson: LearnLesson = {
   },
   prev: { href: "/infra", label: "Prev: Infra & Production Craft" },
   next: { href: "/git", label: "Next: Git & Version Control" },
+  relatedLinks: [
+    { href: "/cheatsheets/bash", label: "Bash Cheat Sheet" },
+    { href: "/go-practice/devops-cli-prober", label: "Lab #27: Go DevOps CLI Prober" },
+  ],
   sections: [
     {
       id: "processes-disk-ram",

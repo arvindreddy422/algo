@@ -20,9 +20,10 @@ export const infraLesson: LearnLesson = {
     caption: "Production craft pillars: RED/USE observability + SLO error budgets, API security guards, and zero-downtime Expand-and-Contract migrations.",
   },
   relatedLinks: [
-    { href: "/docker", label: "Docker Deep Dive" },
-    { href: "/kubernetes", label: "Kubernetes Basics" },
-    { href: "/github-actions", label: "GitHub Actions Deep Dive" },
+    { href: "/cheatsheets/infra", label: "Infra Cheat Sheet" },
+    { href: "/kubernetes", label: "Kubernetes" },
+    { href: "/docker", label: "Docker" },
+    { href: "/go-practice/otel-prometheus-service", label: "Lab #28: OTel + Prometheus" },
   ],
   next: { href: "/linux-bash", label: "Next: Linux & Bash" },
   sections: [
@@ -61,23 +62,23 @@ export const infraLesson: LearnLesson = {
         },
         {
           type: "code",
-          lang: "python",
-          label: "PYTHON · Structured Request Log + SLO Math",
-          caption: "Emit one JSON object per request with `request_id` and `trace_id` (zero PII), and gate deploys with an Error Budget.",
-          code: `payload = {
-    "ts": "2026-12-23T02:20:00Z",
-    "level": "error" if status >= 500 else "info",
-    "msg": "http_request",
-    "request_id": req_id,          # correlate client errors <-> support
-    "trace_id": trace_id,
-    "route": "/orders/{id}",       # templated route, NEVER raw ID!
-    "status": status,
-    "duration_ms": duration_ms,
-}
+          lang: "go",
+          label: "GO · Structured slog + Essential PromQL Queries",
+          caption: "Keep raw IDs in structured JSON logs and use templated `r.Pattern` in Prometheus metrics.",
+          code: `// Structured log with request_id + trace_id (zero PII):
+slog.Info("http_request",
+    "request_id", reqID,
+    "trace_id", traceID,
+    "route", r.Pattern,       // templated route, NEVER raw /orders/123!
+    "status", status,
+    "duration_ms", dur.Milliseconds(),
+)
 
-# SLO Error Budget:
-# 99.9% monthly availability = 0.1% budget (~43.2 min/month allowable bad responses).
-# Healthy budget -> ship features. Burned quickly -> freeze launches & fix reliability.`,
+// 4 Essential PromQL Queries:
+// 1. RPS:        sum(rate(http_requests_total[5m])) by (route)
+// 2. p99:        histogram_quantile(0.99, sum(rate(http_dur_bucket[5m])) by (le, route))
+// 3. 5xx %:      sum(rate(http_requests_total{status=~"5.."}[5m])) / sum(rate(http_requests_total[5m]))
+// 4. CFS Throt:  rate(container_cpu_cfs_throttled_seconds_total[5m])`,
         },
       ],
     },

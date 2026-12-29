@@ -16,6 +16,9 @@ export function LayoutShell({
   const isFullWidth = false;
   const isWide =
     pathname.startsWith("/golang") ||
+    pathname.startsWith("/databases") ||
+    pathname.startsWith("/sql") ||
+    pathname.startsWith("/cheatsheets") ||
     pathname.startsWith("/go-guide") ||
     pathname.startsWith("/go-concurrency-labs") ||
     pathname.startsWith("/go-machine-coding") ||
@@ -44,7 +47,6 @@ export function LayoutShell({
     pathname.startsWith("/machine-coding") ||
     pathname === "/hld" ||
     pathname.startsWith("/hld/") ||
-    pathname === "/databases" ||
     pathname.startsWith("/db-design");
 
   if (isBarePage) {
@@ -52,13 +54,13 @@ export function LayoutShell({
   }
 
   return (
-    <div className="flex h-screen overflow-hidden w-full">
+    <div className="flex h-screen overflow-hidden w-full bg-background text-foreground">
       <Sidebar isAdmin={isAdmin} />
       <main
         className={
           isFill
             ? "flex min-h-0 min-w-0 flex-1 flex-col h-full pt-14 md:pt-0"
-            : "flex-1 min-w-0 overflow-y-auto w-full h-full p-4 md:p-6 lg:p-8 pt-[calc(1rem+3.5rem)] md:pt-6 lg:pt-8"
+            : "flex-1 min-w-0 overflow-y-auto w-full h-full px-4 py-6 md:px-8 lg:px-10 pt-[calc(1rem+3.5rem)] md:pt-7"
         }
       >
         {isFill ? (

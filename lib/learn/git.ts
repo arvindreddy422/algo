@@ -22,8 +22,9 @@ export const gitLesson: LearnLesson = {
   prev: { href: "/linux-bash", label: "Prev: Linux & Bash" },
   next: { href: "/github-actions", label: "Next: GitHub Actions Deep Dive" },
   relatedLinks: [
-    { href: "/workshops/git-github", label: "Git & GitHub Live Workshop (PPT + 2-Player Lab)" },
-    { href: "/interview/git", label: "Git Interview Bank (60 Q&A)" },
+    { href: "/workshops/git-github", label: "Git & GitHub Live Workshop" },
+    { href: "/interview/git", label: "Git Interview Bank" },
+    { href: "/cheatsheets/git", label: "Git Cheat Sheet" },
   ],
   sections: [
     {

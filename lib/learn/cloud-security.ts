@@ -198,7 +198,11 @@ spec:
 # }
 
 # 2. Enforce S3 public access block + KMS CMK encryption + versioned state bucket
-# 3. Node launch template enforces IMDSv2 + hop limit 1:
+# 3. Drift & State Safety:
+#    - terraform plan -out=tfplan && terraform apply tfplan   (never blind apply)
+#    - Detect out-of-band console edits: terraform plan -detailed-exitcode
+#    - Safe refactors without destroying live infra: moved { from = ... to = ... } & import { to = ... id = "..." }
+# 4. Node launch template enforces IMDSv2 + hop limit 1:
 # metadata_options {
 #   http_endpoint               = "enabled"
 #   http_tokens                 = "required"

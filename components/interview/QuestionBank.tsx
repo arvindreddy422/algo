@@ -65,13 +65,13 @@ export async function QuestionBank({
           <ArrowLeft className="h-4 w-4" />
           Interview
         </Link>
-        <p className="mt-4 text-sm font-semibold uppercase tracking-[0.18em] text-violet-700 dark:text-violet-300">
+        <p className="mt-4 text-xs font-semibold uppercase tracking-[0.16em] text-violet-700 dark:text-violet-300">
           Interview · {track.title}
         </p>
-        <h1 className="mt-2 text-4xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
           {track.title} interview questions
         </h1>
-        <p className="mt-3 max-w-3xl text-lg leading-8 text-zinc-600 dark:text-zinc-300">{track.blurb}</p>
+        <p className="mt-2.5 max-w-3xl text-[15.5px] leading-7 text-zinc-600 dark:text-zinc-300">{track.blurb}</p>
         <p className="mt-3 text-sm text-zinc-500">
           {track.levels.length} levels · {questionCount} high-impact questions · answer out loud first, then expand to verify
         </p>

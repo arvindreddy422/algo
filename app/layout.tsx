@@ -28,9 +28,7 @@ export default async function RootLayout({
 
   return (
     <html lang="en" suppressHydrationWarning>
-      <body
-        className={`antialiased bg-gray-50 dark:bg-zinc-950 text-slate-900 dark:text-slate-50 flex h-screen overflow-hidden`}
-      >
+      <body className="antialiased bg-background text-foreground flex h-screen overflow-hidden">
         <ThemeProvider
           attribute="class"
           defaultTheme="system"

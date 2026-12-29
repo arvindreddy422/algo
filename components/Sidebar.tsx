@@ -26,6 +26,7 @@ function NavContent({
   const pathname = usePathname();
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
+  const [fontSize, setFontSize] = useState<"compact" | "comfort" | "large">("comfort");
   const { problems, isProblemsLoaded, dueCounts } = useAppStore();
   const { sqlProblems, isInitialized: sqlLoaded } = useSqlStore();
 
@@ -54,7 +55,28 @@ function NavContent({
   // All sections start collapsed; the active route's section opens.
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
 
-  useEffect(() => { setMounted(true); }, []);
+  useEffect(() => {
+    setMounted(true);
+    try {
+      const saved = window.localStorage.getItem("study-font-size");
+      if (saved === "compact" || saved === "comfort" || saved === "large") {
+        setFontSize(saved);
+        document.documentElement.dataset.fontSize = saved;
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const changeFontSize = (next: "compact" | "comfort" | "large") => {
+    setFontSize(next);
+    document.documentElement.dataset.fontSize = next;
+    try {
+      window.localStorage.setItem("study-font-size", next);
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   useEffect(() => {
     setOpenGroups((prev) => {
@@ -160,7 +182,7 @@ function NavContent({
         })}
       </nav>
 
-      <div className={cn("mt-auto border-t border-gray-100 dark:border-zinc-800 pt-3 space-y-1", collapsed ? "px-3" : "px-4")}>
+      <div className={cn("mt-auto border-t border-sidebar-border pt-3 space-y-1", collapsed ? "px-3" : "px-4")}>
         {isAdmin && (
           <Link
             href="/admin"
@@ -171,6 +193,34 @@ function NavContent({
             <Shield className="w-4 h-4 flex-shrink-0" />
             {!collapsed && "Admin"}
           </Link>
+        )}
+        {mounted && !collapsed && (
+          <div className="flex items-center justify-between gap-2 px-2 py-1.5">
+            <span className="text-xs font-medium text-muted-foreground">Text Size</span>
+            <div className="inline-flex rounded-md border border-sidebar-border bg-background/60 p-0.5 text-[11px] font-semibold">
+              {(
+                [
+                  { id: "compact", label: "A-" },
+                  { id: "comfort", label: "A" },
+                  { id: "large", label: "A+" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => changeFontSize(opt.id)}
+                  className={cn(
+                    "rounded px-1.5 py-0.5 transition-colors",
+                    fontSize === opt.id
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
         )}
         {mounted && (
           <button
@@ -219,7 +269,7 @@ export function Sidebar({ isAdmin }: { isAdmin: boolean }) {
 
   return (
     <>
-      <div className="print:hidden md:hidden fixed top-0 left-0 right-0 z-30 flex items-center gap-3 px-4 py-3 bg-white dark:bg-zinc-900 border-b border-gray-200 dark:border-zinc-800">
+      <div className="print:hidden md:hidden fixed top-0 left-0 right-0 z-30 flex items-center gap-3 px-4 py-3 bg-sidebar text-sidebar-foreground border-b border-sidebar-border">
         <button
           onClick={() => setMobileOpen(true)}
           aria-label="Open menu"
@@ -246,7 +296,7 @@ export function Sidebar({ isAdmin }: { isAdmin: boolean }) {
 
       <div
         className={cn(
-          "print:hidden md:hidden fixed top-0 left-0 z-50 h-full w-72 bg-white dark:bg-zinc-900 flex flex-col pt-6 pb-4 shadow-2xl transition-transform duration-300",
+          "print:hidden md:hidden fixed top-0 left-0 z-50 h-full w-72 bg-sidebar text-sidebar-foreground flex flex-col pt-6 pb-4 shadow-2xl transition-transform duration-300",
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
@@ -262,7 +312,7 @@ export function Sidebar({ isAdmin }: { isAdmin: boolean }) {
 
       <div
         className={cn(
-          "print:hidden hidden md:flex flex-col h-full border-r border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 pt-6 pb-4 relative transition-all duration-300 ease-in-out",
+          "print:hidden hidden md:flex flex-col h-full border-r border-sidebar-border bg-sidebar text-sidebar-foreground pt-6 pb-4 relative transition-all duration-300 ease-in-out",
           collapsed ? "w-16" : "w-64"
         )}
       >
@@ -271,7 +321,7 @@ export function Sidebar({ isAdmin }: { isAdmin: boolean }) {
         <button
           onClick={() => setCollapsed((c) => !c)}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="absolute -right-3 top-8 z-10 w-6 h-6 rounded-full bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 flex items-center justify-center text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-50 shadow-sm transition-colors"
+          className="absolute -right-3 top-8 z-10 w-6 h-6 rounded-full bg-card border border-sidebar-border flex items-center justify-center text-muted-foreground hover:text-foreground shadow-sm transition-colors"
         >
           {collapsed ? <ChevronRight className="w-3 h-3" /> : <ChevronLeft className="w-3 h-3" />}
         </button>

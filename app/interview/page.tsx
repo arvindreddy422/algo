@@ -14,13 +14,13 @@ export default function InterviewHubPage() {
   return (
     <div className="space-y-10 pb-10">
       <header className="overflow-hidden rounded-3xl border border-violet-200 bg-gradient-to-br from-violet-50 via-white to-white p-6 shadow-sm dark:border-violet-900 dark:from-violet-950/50 dark:via-zinc-950 dark:to-zinc-950 sm:p-8">
-        <p className="text-sm font-semibold uppercase tracking-[0.18em] text-violet-700 dark:text-violet-300">
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-violet-700 dark:text-violet-300">
           Interview · {interviewSubjects.length + 1} tracks
         </p>
-        <h1 className="mt-2 text-4xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
           Question banks for the round
         </h1>
-        <p className="mt-3 max-w-2xl text-lg leading-8 text-zinc-600 dark:text-zinc-300">
+        <p className="mt-2.5 max-w-2xl text-[15.5px] leading-7 text-zinc-600 dark:text-zinc-300">
           Crisp open-ended questions &amp; answers — speak out loud first, then expand to verify.
         </p>
       </header>
