@@ -39,6 +39,8 @@ export function LayoutShell({
     pathname.startsWith("/internals") ||
     pathname === "/lld" ||
     pathname.startsWith("/lld/") ||
+    pathname.startsWith("/lld-practice") ||
+    pathname.startsWith("/go-practice") ||
     pathname.startsWith("/machine-coding") ||
     pathname === "/hld" ||
     pathname.startsWith("/hld/") ||

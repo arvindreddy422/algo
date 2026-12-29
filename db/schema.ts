@@ -56,6 +56,23 @@ export const sqlPrerequisiteProgress = sqliteTable("sql_prerequisite_progress", 
   completed: integer("completed", { mode: "boolean" }).notNull().default(false),
 }, (table) => [primaryKey({ columns: [table.userId, table.prerequisiteId] })]);
 
+export const practiceProblemProgress = sqliteTable("practice_problem_progress", {
+  userId: text("user_id").notNull(),
+  track: text("track", { enum: ["lld", "go"] }).notNull(),
+  slug: text("slug").notNull(),
+  status: text("status", { enum: ["pending", "solved", "bookmarked", "review", "skipped"] }).notNull().default("pending"),
+  attempts: integer("attempts").notNull().default(0),
+  observations: text("observations").notNull().default(""),
+  approach: text("approach").notNull().default(""),
+  whatToUse: text("what_to_use").notNull().default(""),
+  whatToAvoid: text("what_to_avoid").notNull().default(""),
+  sketch: text("sketch").notNull().default(""),
+  solveTime: integer("solve_time").notNull().default(0),
+  solvedAt: text("solved_at"),
+  reviewDate: text("review_date"),
+  confidence: integer("confidence"),
+}, (table) => [primaryKey({ columns: [table.userId, table.track, table.slug] })]);
+
 export const sqlProblems = sqliteTable("sql_problems", {
   id: integer("id").primaryKey(),
   title: text("title").notNull(),

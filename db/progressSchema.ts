@@ -49,6 +49,26 @@ export function ensureProgressSchema() {
         PRIMARY KEY (user_id, prerequisite_id)
       )
     `);
+
+    await db.run(sql`
+      CREATE TABLE IF NOT EXISTS practice_problem_progress (
+        user_id TEXT NOT NULL,
+        track TEXT NOT NULL,
+        slug TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending',
+        attempts INTEGER NOT NULL DEFAULT 0,
+        observations TEXT NOT NULL DEFAULT '',
+        approach TEXT NOT NULL DEFAULT '',
+        what_to_use TEXT NOT NULL DEFAULT '',
+        what_to_avoid TEXT NOT NULL DEFAULT '',
+        sketch TEXT NOT NULL DEFAULT '',
+        solve_time INTEGER NOT NULL DEFAULT 0,
+        solved_at TEXT,
+        review_date TEXT,
+        confidence INTEGER,
+        PRIMARY KEY (user_id, track, slug)
+      )
+    `);
   })().catch((error) => {
     ready = null;
     throw error;

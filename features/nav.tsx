@@ -114,6 +114,13 @@ export const navGroups: NavGroup[] = [
     label: "LLD & Machine Coding",
     items: [
       {
+        name: "LLD Practice Arena",
+        href: "/lld-practice",
+        icon: Target,
+        adminOnly: true,
+        isActive: (pathname) => pathname.startsWith("/lld-practice"),
+      },
+      {
         name: "Machine Coding Ladder",
         href: "/machine-coding",
         icon: ListOrdered,
@@ -170,6 +177,13 @@ export const navGroups: NavGroup[] = [
         href: "/go-machine-coding",
         icon: ListOrdered,
         isActive: (pathname) => pathname.startsWith("/go-machine-coding"),
+      },
+      {
+        name: "Go Coding Arena",
+        href: "/go-practice",
+        icon: Target,
+        adminOnly: true,
+        isActive: (pathname) => pathname.startsWith("/go-practice"),
       },
       {
         name: "Go Interview Bank",
