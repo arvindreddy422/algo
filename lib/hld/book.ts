@@ -1,15 +1,15 @@
 import type { HldPage, HldPartId } from "./types";
 import { HLD_PARTS } from "./types";
-import { foundationPages } from "./part-foundations";
-import { evolutionPages } from "./part-evolution";
 import { frameworkPages } from "./part-framework";
+import { foundationPages } from "./part-foundations";
+import { patternPages } from "./part-patterns";
 import { vol1Pages } from "./part-vol1";
 import { vol2Pages } from "./part-vol2";
 
 export const hldPages: HldPage[] = [
-  ...foundationPages,
-  ...evolutionPages,
   ...frameworkPages,
+  ...foundationPages,
+  ...patternPages,
   ...vol1Pages,
   ...vol2Pages,
 ];

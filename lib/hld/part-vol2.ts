@@ -2,7 +2,7 @@ import type { HldPage } from "./types";
 
 export const vol2Pages: HldPage[] = [
   {
-    n: 17,
+    n: 16,
     slug: "design-typeahead",
     part: "vol2-scale",
     title: "Design Search Autocomplete (Typeahead)",
@@ -46,7 +46,7 @@ Read Node Memory:
     ],
   },
   {
-    n: 18,
+    n: 17,
     slug: "design-video-streaming",
     part: "vol2-scale",
     title: "Design Video Streaming (YouTube / VOD)",
@@ -94,7 +94,7 @@ Throughput: ~35–50 Gbps CDN bandwidth -> 95%+ MUST hit edge PoPs!`,
     ],
   },
   {
-    n: 19,
+    n: 18,
     slug: "design-proximity-uber",
     part: "vol2-scale",
     title: "Design Proximity Service & Live Ride Dispatch (Yelp / Uber)",
@@ -140,7 +140,7 @@ POST /v1/rides/request  -> creates ride & locks matched driver`,
     ],
   },
   {
-    n: 20,
+    n: 19,
     slug: "design-payment-ledger",
     part: "vol2-scale",
     title: "Design a Payment System & Double-Entry Ledger",
@@ -197,7 +197,7 @@ CREATE TABLE payment_orders (
     ],
   },
   {
-    n: 21,
+    n: 20,
     slug: "design-ticketmaster",
     part: "vol2-scale",
     title: "Design Ticketmaster / Flash Sale Checkout",
@@ -246,7 +246,7 @@ POST /v1/orders { "hold_token": "...", "idempotency_key": "..." }
     ],
   },
   {
-    n: 22,
+    n: 21,
     slug: "design-job-scheduler",
     part: "vol2-scale",
     title: "Design a Distributed Task Scheduler & Delayed Queue",
@@ -299,7 +299,7 @@ CREATE INDEX jobs_due_partial ON jobs (run_at, id) WHERE status = 'queued';`,
     ],
   },
   {
-    n: 23,
+    n: 22,
     slug: "design-metrics-ads",
     part: "vol2-scale",
     title: "Design Metrics Monitoring (TSDB) & Ad Click Top-K Pipeline",
@@ -337,6 +337,55 @@ Partition TSDB into 2-hour immutable chunks + downsample 1s -> 1m -> 1h after 7/
         ],
         tradeoffs: [
           "Longer watermarks recover late mobile events accurately at the cost of delaying real-time dashboard freshness by those extra seconds.",
+        ],
+      },
+    ],
+  },
+  {
+    n: 23,
+    slug: "design-llm-gateway",
+    part: "vol2-scale",
+    title: "Design an AI / LLM Gateway & RAG Streaming Pipeline",
+    kicker: "2027–28 Staple: SSE token streaming, token-budget rate limiting, pre-first-byte failover & vector RAG retrieval.",
+    sourceRef: "2027–28 AI Infra + Go Gateway",
+    blocks: [
+      {
+        type: "problem",
+        scale: "5k concurrent SSE token streams, 50M prompts/day (~600 RPS avg, 2k peak), multi-provider LLM routing",
+        roles: "Backend · AI Infra · Platform · Go",
+        requirements: [
+          "Stream SSE tokens with <30 ms gateway overhead (TTFT) and enforce per-tenant Token-Per-Minute (TPM) budgets.",
+          "Fail over across upstream providers (vLLM clusters / commercial APIs) and support optional RAG vector retrieval.",
+        ],
+        thinkFirst: [
+          "Why is Go preferred over Python for the **gateway edge** while Python/GPU engines run model inference?",
+          "Why can you fail over to a secondary model provider **only BEFORE** the first SSE byte is flushed to the client?",
+          "How do you reserve and reconcile token budgets when output token length is unknown until `[DONE]`?",
+        ],
+        math: `5,000 concurrent long-lived SSE streams * ~8 KB Go goroutine/buffer ~= 40 MB RAM (trivial on 1 Go pod!)
+Avg prompt + output = 1,500 tokens -> 2k RPS * 1,500 = 3M tokens/sec aggregate quota`,
+        image: {
+          src: "/images/hld/hld-realtime-streaming.jpg",
+          alt: "Real-Time Streaming Protocols for SSE LLM Gateways",
+          caption: "SSE unidirectional HTTP/2 streaming carries LLM token chunks with native reconnect and minimal proxy overhead.",
+        },
+        apiAndSchema: `POST /v1/chat/completions  (Accept: text/event-stream)
+  1. Auth & Strip untrusted X-Tenant-ID -> Reserve estimated TPM in Redis Lua
+  2. Optional RAG: embed query -> pgvector / Qdrant Top-K chunks (bounded timeout)
+  3. Dial primary upstream -> if 429/5xx BEFORE first byte, circuit-break & try fallback
+  4. Flush SSE chunks immediately (FlushInterval: -1) -> reconcile actual tokens in defer`,
+        deepDives: [
+          {
+            title: "Pre-First-Byte Failover & Reserve-Reconcile Token Budgeting",
+            why: "Once HTTP `200 OK` and the first token leave the gateway, switching providers would corrupt the response stream. Check upstream status and wait for the first chunk before writing headers; reserve `prompt_tokens + max_tokens` upfront in Redis Lua and refund unused quota in `defer` when the stream ends or aborts.",
+          },
+          {
+            title: "Semantic/Exact Caching + Request Coalescing",
+            why: "Cache identical deterministic prompts (`temperature=0`) in Redis via `singleflight` and optionally check high-similarity cached answers in a vector index (`cosine >= 0.96`)—cutting expensive GPU inference costs by 20–40%.",
+          },
+        ],
+        tradeoffs: [
+          "Strict global TPM consistency requires a Redis Lua round-trip (~0.5 ms); falling back to per-pod local token buckets preserves uptime during Redis blips at the cost of `N * limit` burst.",
         ],
       },
     ],

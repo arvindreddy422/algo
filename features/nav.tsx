@@ -143,16 +143,16 @@ export const navGroups: NavGroup[] = [
     label: "HLD & System Design",
     items: [
       {
-        name: "HLD Study Book",
+        name: "1. HLD Study Path",
         href: "/hld",
         icon: Network,
         isActive: (pathname) => pathname === "/hld" || pathname.startsWith("/hld/"),
       },
       {
-        name: "System Design Guide",
-        href: "/system-design-guide",
+        name: "2. System Design Cheat Sheet",
+        href: "/cheatsheets/system-design",
         icon: FileText,
-        isActive: (pathname) => pathname.startsWith("/system-design-guide"),
+        isActive: (pathname) => pathname.startsWith("/cheatsheets/system-design"),
       },
     ],
   },
@@ -233,10 +233,16 @@ export const navGroups: NavGroup[] = [
     label: "Practice & Productivity",
     items: [
       {
-        name: "Interview Tracks",
+        name: "Live Cloud & DB Labs",
+        href: "/labs",
+        icon: Rocket,
+        isActive: (pathname) => pathname.startsWith("/labs"),
+      },
+      {
+        name: "Interview Tracks (Tech + STAR)",
         href: "/interview",
         icon: MessagesSquare,
-        isActive: (pathname) => pathname === "/interview",
+        isActive: (pathname) => pathname === "/interview" || pathname === "/interview/behavioral",
       },
       { name: "Whiteboard", href: "/whiteboard", icon: PenLine, isActive: (pathname) => pathname.startsWith("/whiteboard") },
       { name: "Daily", href: "/daily", icon: NotebookPen, isActive: (pathname) => pathname.startsWith("/daily") },

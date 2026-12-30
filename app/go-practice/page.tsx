@@ -38,8 +38,10 @@ export default async function GoPracticePage() {
       }}
       referenceLinks={[
         { label: "Warmup Prerequisites", href: "/go-practice/prerequisites" },
+        { label: "Live Docker/gRPC/EKS Labs", href: "/labs" },
         { label: "Go Study Path", href: "/golang" },
         { label: "Go Interview Bank", href: "/interview/golang" },
+        { label: "Behavioral (6 STAR Stories)", href: "/interview/behavioral" },
         { label: "Go Cheat Sheet", href: "/cheatsheets/go" },
       ]}
       problems={GO_PRACTICE_PROBLEMS}

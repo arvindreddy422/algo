@@ -36,6 +36,7 @@ export function LayoutShell({
     pathname.startsWith("/docker") ||
     pathname.startsWith("/cloud-security") ||
     pathname.startsWith("/projects-blueprint") ||
+    pathname.startsWith("/labs") ||
     pathname.startsWith("/go-k8s-roadmap") ||
     pathname.startsWith("/workshops") ||
     pathname.startsWith("/interview") ||

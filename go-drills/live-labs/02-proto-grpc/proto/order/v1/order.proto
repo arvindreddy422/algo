@@ -1,0 +1,47 @@
+syntax = "proto3";
+
+package order.v1;
+
+option go_package = "example.com/livelabs/protogrpc/gen/order/v1;orderv1";
+
+service OrderService {
+  rpc CreateOrder(CreateOrderRequest) returns (CreateOrderResponse);
+  rpc GetOrder(GetOrderRequest) returns (GetOrderResponse);
+  rpc WatchOrders(WatchOrdersRequest) returns (stream OrderEvent);
+}
+
+message Order {
+  string id = 1;
+  int64 amount_cents = 2;
+  string status = 3;
+}
+
+message CreateOrderRequest {
+  reserved 99;
+  reserved "legacy_note";
+
+  string id = 1;
+  int64 amount_cents = 2;
+  optional string promo_code = 3; // explicit presence bit in proto3
+}
+
+message CreateOrderResponse {
+  Order order = 1;
+}
+
+message GetOrderRequest {
+  string id = 1;
+}
+
+message GetOrderResponse {
+  Order order = 1;
+}
+
+message WatchOrdersRequest {
+  string filter_status = 1;
+}
+
+message OrderEvent {
+  string event_id = 1;
+  Order order = 2;
+}

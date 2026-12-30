@@ -1,4 +1,5 @@
-import { Boxes, Code, Container, GitBranch, ShieldCheck, Workflow, type LucideIcon } from "lucide-react";
+import { Boxes, Code, Container, GitBranch, ShieldCheck, Users, Workflow, type LucideIcon } from "lucide-react";
+import { behavioralInterview } from "@/lib/interview/behavioral";
 import { cloudSecurityInterview } from "@/lib/interview/cloud-security";
 import { dockerInterview } from "@/lib/interview/docker";
 import { gitInterview } from "@/lib/interview/git";
@@ -78,6 +79,15 @@ export const interviewSubjects: InterviewSubject[] = [
     questionCount: countTrackQuestions(dockerInterview),
     levelCount: dockerInterview.levels.length,
     track: dockerInterview,
+  },
+  {
+    slug: behavioralInterview.slug,
+    title: behavioralInterview.title,
+    blurb: behavioralInterview.blurb,
+    icon: Users,
+    questionCount: countTrackQuestions(behavioralInterview),
+    levelCount: behavioralInterview.levels.length,
+    track: behavioralInterview,
   },
 ];
 

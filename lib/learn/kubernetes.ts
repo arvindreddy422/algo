@@ -22,6 +22,7 @@ export const kubernetesLesson: LearnLesson = {
   prev: { href: "/docker", label: "Prev: Docker & Containers" },
   next: { href: "/github-actions", label: "Next: GitHub Actions" },
   relatedLinks: [
+    { href: "/labs", label: "Live AWS EKS + Helm + Kubebuilder Lab" },
     { href: "/interview/kubernetes", label: "K8s Interview Bank" },
     { href: "/go-practice/k8s-reconciler-workqueue", label: "Lab #25: Mini K8s Reconciler" },
     { href: "/go-practice/k8s-operator-crd-envtest", label: "Lab #34: K8s Operator & Finalizers" },

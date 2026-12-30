@@ -2,7 +2,7 @@ import type { HldPage } from "./types";
 
 export const vol1Pages: HldPage[] = [
   {
-    n: 9,
+    n: 8,
     slug: "design-rate-limiter",
     part: "vol1-classics",
     title: "Design a Distributed Rate Limiter",
@@ -60,7 +60,7 @@ Headers:
     ],
   },
   {
-    n: 10,
+    n: 9,
     slug: "design-kv-store",
     part: "vol1-classics",
     title: "Design Consistent Hashing & a Distributed Key-Value Store",
@@ -116,7 +116,7 @@ Quorum rule (e.g. N = 3 replicas):
     ],
   },
   {
-    n: 11,
+    n: 10,
     slug: "design-unique-id",
     part: "vol1-classics",
     title: "Design a Distributed Unique ID Generator (Snowflake & UUIDv7)",
@@ -165,7 +165,7 @@ PostgreSQL storage benefit:
     ],
   },
   {
-    n: 12,
+    n: 11,
     slug: "design-url-shortener",
     part: "vol1-classics",
     title: "Design a URL Shortener (TinyURL)",
@@ -223,7 +223,7 @@ CREATE TABLE short_urls (
     ],
   },
   {
-    n: 13,
+    n: 12,
     slug: "design-web-crawler",
     part: "vol1-classics",
     title: "Design a Scalable Web Crawler",
@@ -270,7 +270,7 @@ URL dedup set: 1B URLs * 64 B ~= 64 GB -> use Bloom filter (~1.2 GB at 1% FP) + 
     ],
   },
   {
-    n: 14,
+    n: 13,
     slug: "design-notification-system",
     part: "vol1-classics",
     title: "Design a Multi-Channel Notification System",
@@ -318,7 +318,7 @@ Kafka Topics (Strict Priority Isolation):
     ],
   },
   {
-    n: 15,
+    n: 14,
     slug: "design-news-feed",
     part: "vol1-classics",
     title: "Design a Social News Feed (Hybrid Fan-Out)",
@@ -370,7 +370,7 @@ Redis Structures:
     ],
   },
   {
-    n: 16,
+    n: 15,
     slug: "design-chat-system",
     part: "vol1-classics",
     title: "Design a Real-Time Chat System (WhatsApp / Slack)",

@@ -1,7 +1,7 @@
 export type HldPartId =
-  | "foundations"
-  | "evolution"
   | "framework"
+  | "foundations"
+  | "patterns"
   | "vol1-classics"
   | "vol2-scale";
 
@@ -53,28 +53,28 @@ export type HldPage = {
 
 export const HLD_PARTS: { id: HldPartId; title: string; desc: string }[] = [
   {
-    id: "foundations",
-    title: "Part 1 · Foundations, Numbers & Building Blocks",
-    desc: "Alex Xu Vol 1 Ch. 2 + Hello Interview core primitives: networking, OS reality, back-of-the-envelope math, caching failure modes, consistent hashing, and messaging.",
-  },
-  {
-    id: "evolution",
-    title: "Part 2 · Progressive Anchor: 1 User to 10M Users",
-    desc: "Alex Xu Vol 1 Ch. 1 method: evolve ONE real system layer-by-layer only when the previous bottleneck genuinely breaks.",
-  },
-  {
     id: "framework",
-    title: "Part 3 · 45-Minute Interview Delivery Framework",
-    desc: "Alex Xu Vol 1 Ch. 3 + Hello Interview rubric: clarify requirements, lock math upfront, draw core boxes, and nail SDE-1/SDE-2 deep dives.",
+    title: "Part 1 · Delivery Framework & Estimation Math (Start Here)",
+    desc: "Hello Interview 45-min clock + Coder's Gyan 4-step process: clarify FR/NFRs, calculate QPS/Storage/Bandwidth, and structure your round.",
+  },
+  {
+    id: "foundations",
+    title: "Part 2 · sys0 Foundations: 1 Box to 10M Users",
+    desc: "Networking & L4/L7 LBs, then evolve ONE system step-by-step: Single Box -> Cache/CDN/Replicas -> Queues/Outbox/Multi-AZ.",
+  },
+  {
+    id: "patterns",
+    title: "Part 3 · Hello Interview 5 Patterns & Distributed Systems",
+    desc: "Reusable patterns (Reads, Writes, Real-Time Push, Contention, Async Jobs) + CAP/Quorum, Raft, Sharding, Saga & Classic Algorithms.",
   },
   {
     id: "vol1-classics",
-    title: "Part 4 · Vol 1 & Hello Interview Core Systems (Practice & Compare)",
-    desc: "Think & sketch first, then reveal reference architectures, math, APIs, and why each choice beats alternatives.",
+    title: "Part 4 · Core Systems Practice (Sketch First -> Compare)",
+    desc: "Rate Limiter, Consistent Hashing KV, Unique ID, TinyURL, Web Crawler, Notifications, News Feed, and Real-Time Chat.",
   },
   {
     id: "vol2-scale",
-    title: "Part 5 · Vol 2, Startups & Backend Scale Systems (Practice & Compare)",
-    desc: "Spatial grids, ledgers, flash-sale concurrency, distributed schedulers, video pipelines, metrics TSDB, and heavy hitters.",
+    title: "Part 5 · Scale, Backend & AI Systems (Sketch First -> Compare)",
+    desc: "Typeahead, Video VOD, Uber/Yelp Spatial Dispatch, Double-Entry Ledger, Ticketmaster, Job Scheduler, Metrics TSDB, and AI/LLM Gateway.",
   },
 ];

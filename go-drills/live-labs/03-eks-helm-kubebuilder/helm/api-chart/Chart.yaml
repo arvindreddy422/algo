@@ -1,0 +1,6 @@
+apiVersion: v2
+name: go-api
+description: Production Go microservice chart for AWS EKS (zero-5xx drain, probes, PDB, HPA)
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

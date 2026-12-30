@@ -1,49 +1,64 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, BookOpen, ScrollText } from "lucide-react";
 import { HLD_PARTS, hldPages, hldPagesInPart } from "@/lib/hld/book";
 
 export const metadata = {
-  title: "High-level design (HLD) | DSA Coach",
+  title: "High-Level Design (HLD) | DSA Coach",
   description:
-    "System Design Book inspired by Alex Xu Vol 1 & Vol 2, ByteByteGo, and Hello Interview: fundamentals, estimation, 1-to-10M progressive anchor scaling, delivery framework, and 15 practice systems with diagrams.",
+    "Revamped System Design path combining Hello Interview's 45-min framework & 5 patterns, sys0.in's single-box-to-distributed path, Coder's Gyan math, visual diagrams, and 16 guided problems.",
 };
 
 export default function HldCoverPage() {
   const first = hldPages[0];
   return (
     <div className="mx-auto max-w-4xl space-y-8 pb-16">
-      <header className="space-y-3 border-b border-zinc-200 pb-6 dark:border-zinc-800">
+      <header className="space-y-4 border-b border-zinc-200 pb-6 dark:border-zinc-800">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-700 dark:text-orange-400">
-            High-level design · Vol 1 &amp; Vol 2 + ByteByteGo + Hello Interview
+            High-Level Design · sys0 + Hello Interview + Coder&apos;s Gyan
           </span>
-          <span className="font-mono text-xs text-zinc-400 dark:text-zinc-500">{hldPages.length} pages</span>
+          <span className="font-mono text-xs text-zinc-400 dark:text-zinc-500">
+            {hldPages.length} chapters · 5 visual diagrams
+          </span>
         </div>
         <h1 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
-          From fundamentals &amp; 1-server math to distributed system architectures
+          System Design: Framework, Core Patterns &amp; 16 Guided Architectures
         </h1>
-        <p className="max-w-[68ch] text-[15px] leading-6 text-zinc-600 dark:text-zinc-300">
-          Follow the exact progression that makes system design click: start with networking, latency numbers, and core
-          building blocks; layer components onto one running anchor product from 1 user to 10M users; master the
-          45-minute delivery framework; then practice 15 Vol 1, Vol 2, and Startup architectures with hidden solutions
-          you only reveal after sketching your own.
+        <p className="max-w-[68ch] text-[15.5px] leading-7 text-zinc-600 dark:text-zinc-300">
+          Structured in proper interview order: master the <strong>45-min Delivery Framework &amp; Estimation Math</strong>,
+          evolve a single server to 10M users (<strong>sys0 Path</strong>), lock in the <strong>5 Reusable Patterns &amp; Distributed Systems</strong>,
+          then sketch and compare 16 real architectures (including AI/LLM Gateways).
         </p>
         <div className="flex flex-wrap gap-2">
           <Link
             href={`/hld/${first.slug}`}
-            className="inline-flex items-center gap-2 rounded-lg bg-orange-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/60"
+            className="inline-flex items-center gap-2 rounded-lg bg-orange-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-orange-700"
           >
-            Start page 1
+            <BookOpen className="h-4 w-4" aria-hidden />
+            Start Chapter 1
             <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
           <Link
-            href="/system-design-guide"
-            className="inline-flex items-center gap-2 rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-900"
+            href="/cheatsheets/system-design"
+            className="inline-flex items-center gap-2 rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
           >
-            System Design Guide
+            <ScrollText className="h-4 w-4 text-orange-600 dark:text-orange-400" aria-hidden />
+            System Design Cheat Sheet
           </Link>
         </div>
       </header>
+
+      <figure className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/images/hld/hld-delivery-framework.jpg"
+          alt="45-Minute System Design Delivery Framework"
+          className="h-auto w-full bg-white"
+        />
+        <figcaption className="border-t border-zinc-200 px-4 py-2.5 text-xs text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+          Your 45-minute compass: Scope &amp; Math (0–8m) → Entities &amp; APIs (8–14m) → HLD (14–28m) → Deep Dives (28–45m).
+        </figcaption>
+      </figure>
 
       {HLD_PARTS.map((part) => {
         const pages = hldPagesInPart(part.id);
@@ -56,7 +71,7 @@ export default function HldCoverPage() {
               >
                 {part.title}
               </h2>
-              <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{part.desc}</p>
+              <p className="mt-1 text-[13.5px] leading-6 text-zinc-500 dark:text-zinc-400">{part.desc}</p>
             </div>
             <ol className="space-y-2">
               {pages.map((page) => (
